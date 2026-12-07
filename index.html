@@ -47,6 +47,26 @@
   footer { color:var(--muted); font-size:12px; margin-top:16px; }
   a { color:inherit; }
   #status { color:var(--muted); }
+  .windows { align-items:start; grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .sit.done { opacity:.5; }
+  .sit .tag { display:inline-block; margin-top:6px; }
+  .where { font-size:15px; }
+  .search { display:flex; gap:8px; margin-top:8px; }
+  .search input { flex:1; min-width:0; padding:8px 10px; border:1px solid var(--line); border-radius:8px;
+                  background:var(--bg); color:var(--text); font-size:16px; }
+  #results { list-style:none; margin:6px 0 0; padding:0; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  #results button { width:100%; text-align:left; border:0; border-radius:0; border-bottom:1px solid var(--line); }
+  #results li:last-child button { border-bottom:0; }
+  .msg { color:var(--muted); font-size:13px; margin:6px 0 0; }
+  .back { margin-bottom:10px; }
+  .week-title { font-size:16px; margin:20px 0 6px; }
+  .week .day { width:100%; display:grid; grid-template-columns:minmax(0, 1fr) auto auto; gap:8px; align-items:center;
+               text-align:left; border-radius:0; border:0; border-bottom:1px solid var(--line); background:none; padding:8px 2px; }
+  .week .day.picked { font-weight:600; }
+  .chip { min-width:76px; border-radius:8px; padding:3px 8px; font-size:13px; text-align:center; color:#fff; }
+  .chip.green { background:var(--green); } .chip.yellow { background:var(--yellow); color:#1d2330; }
+  .chip.red { background:var(--red); } .chip.none { background:var(--line); color:var(--muted); }
+  .chip.done { opacity:.45; }
 </style>
 </head>
 <body>
@@ -54,17 +74,24 @@
   <h1>Sufferometer</h1>
   <p class="sub">0 = butter smooth, 100 = stay home. Each commute window is judged by its <b>worst hour</b>.</p>
 
-  <div class="card">
+  <div class="card place">
+    <div class="where">📍 <b id="placeName"></b></div>
+    <div class="search">
+      <input id="q" type="search" placeholder="Search your city" autocomplete="off" aria-label="Search your city"
+             role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
+      <button type="button" id="geo">Use my location</button>
+    </div>
+    <ul id="results" role="listbox" hidden></ul>
+    <p id="placeMsg" class="msg" hidden></p>
     <details id="settings">
-      <summary>Settings (your commute windows and location)</summary>
+      <summary>Ride times and coordinates</summary>
       <form id="form">
-        <label>Latitude <input name="lat" type="number" step="any" required></label>
-        <label>Longitude <input name="lon" type="number" step="any" required></label>
         <label>Morning ride starts (hour, 0-23) <input name="amStart" type="number" min="0" max="23" required></label>
         <label>Morning ride ends (hour) <input name="amEnd" type="number" min="0" max="23" required></label>
         <label>Evening ride starts (hour) <input name="pmStart" type="number" min="0" max="23" required></label>
         <label>Evening ride ends (hour) <input name="pmEnd" type="number" min="0" max="23" required></label>
-        <button type="button" id="geo">Use my location</button>
+        <label>Latitude <input name="lat" type="number" step="any" required></label>
+        <label>Longitude <input name="lon" type="number" step="any" required></label>
         <button type="submit">Save and refresh</button>
       </form>
     </details>
@@ -76,20 +103,28 @@
   <footer>
     <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>
     (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).
+    Place search: <a href="https://www.geonames.org/">GeoNames</a> via Open-Meteo.
+    "Use my location" names: <a href="https://www.bigdatacloud.com/">BigDataCloud</a>.
     Forecasts are guesses, and this is a vibe check, not a safety guarantee.
   </footer>
 </main>
 
 <script type="module">
 // Scoring lives in js/scoring.js (engine) and js/profiles.js (factors, curves, labels).
+// What to show when: js/view.js. Place search: js/places.js.
 // ES modules do not load from file://, so serve the folder: python3 -m http.server
 import { scoreAll, scoreWindow } from "./js/scoring.js";
 import { BIKE } from "./js/profiles.js";
+import { localNow, defaultSituations, daySituations, dayTabs } from "./js/view.js";
+import { MIN_SEARCH_CHARS, searchPlaces, toPlace, placeLabel, nameForCoords, esc } from "./js/places.js";
 
 const PROFILE = BIKE;
-const DEFAULTS = { lat: 40.7128, lon: -74.0060, amStart: 7, amEnd: 8, pmStart: 17, pmEnd: 20 };
+const DEFAULTS = { lat: 40.7128, lon: -74.0060, place: "New York, New York, United States",
+                   amStart: 7, amEnd: 8, pmStart: 17, pmEnd: 20 };
+const FORM_KEYS = ["amStart", "amEnd", "pmStart", "pmEnd", "lat", "lon"];
+const $ = id => document.getElementById(id);
 
-// ================= browser stuff =================
+// ================= settings (saved in this browser) =================
 function loadCfg() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem("sufferCfg") || "{}") }; }
   catch (e) { return { ...DEFAULTS }; }
@@ -98,13 +133,13 @@ function saveCfg(cfg) {
   try { localStorage.setItem("sufferCfg", JSON.stringify(cfg)); } catch (e) { /* private mode etc. */ }
 }
 
+// ================= forecast =================
 async function fetchForecast(cfg) {
   const url = "https://api.open-meteo.com/v1/forecast?" + new URLSearchParams({
     latitude: cfg.lat, longitude: cfg.lon,
     hourly: "temperature_2m,apparent_temperature,precipitation_probability,precipitation,snowfall,wind_speed_10m,wind_gusts_10m,is_day",
-    current: "temperature_2m",
     temperature_unit: "fahrenheit", wind_speed_unit: "mph", precipitation_unit: "inch",
-    timezone: "auto", past_days: 1, forecast_days: 6,
+    timezone: "auto", past_days: 1, forecast_days: 7,
   });
   const res = await fetch(url);
   if (!res.ok) throw new Error("Open-Meteo said " + res.status);
@@ -112,6 +147,7 @@ async function fetchForecast(cfg) {
 }
 
 const hh = h => (h % 12 || 12) + (h < 12 ? "am" : "pm");
+const windowOf = (sit, cfg) => (sit.ride === "in" ? [cfg.amStart, cfg.amEnd] : [cfg.pmStart, cfg.pmEnd]);
 
 function winHTML(name, w, start, end) {
   if (!w) return `<div class="win none"><div class="lbl">${name}</div><div class="name">no data</div></div>`;
@@ -133,56 +169,151 @@ function tableHTML(w) {
       <td>${n(h.pop)}</td><td>${n(h.precip, 2)}</td><td>${h.penalty}</td></tr>`).join("") + `</table>`;
 }
 
-function render(raw, cfg) {
-  const scored = scoreAll(raw, PROFILE);
-  const today = raw.current.time.slice(0, 10);
-  const dates = [...new Set(scored.map(h => h.date))].filter(d => d >= today).slice(0, 5);
-  const out = dates.map((date, n) => {
-    const am = scoreWindow(scored, date, cfg.amStart, cfg.amEnd, PROFILE);
-    const pm = scoreWindow(scored, date, cfg.pmStart, cfg.pmEnd, PROFILE);
-    const d = new Date(date + "T12:00:00");
-    const nice = d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
-    const name = n === 0 ? "Today" : n === 1 ? "Tomorrow" : d.toLocaleDateString(undefined, { weekday: "long" });
-    const guess = n >= 3;   // from day 3 on, treat it as a rough guess
-    return `<div class="card ${n === 1 ? "hero" : ""} ${guess ? "guess" : ""}">
-      <h2>${name} <small>${nice}</small>${guess ? '<span class="tag">rough guess</span>' : ""}</h2>
-      <div class="windows">${winHTML("Morning", am, cfg.amStart, cfg.amEnd)}${winHTML("Evening", pm, cfg.pmStart, cfg.pmEnd)}</div>
-      <details><summary>hour by hour</summary>
-        ${tableHTML(am)}${tableHTML(pm)}
-      </details>
-    </div>`;
-  });
-  document.getElementById("days").innerHTML = out.join("");
+// ================= main view: the two situations that matter now, then the week =================
+// state.picked: a date the user tapped in the week list, or null for the default ("now") view.
+let state = null;
+
+function situationHTML(sit, tabsByDate) {
+  const { scored, cfg } = state;
+  const [start, end] = windowOf(sit, cfg);
+  const w = scoreWindow(scored, sit.date, start, end, PROFILE);
+  const tab = tabsByDate[sit.date];
+  const name = `${tab ? tab.name : sit.date} · ride ${sit.ride}`;
+  return `<div class="sit ${sit.done ? "done" : ""}">
+    ${winHTML(name + (sit.done ? " (done)" : ""), w, start, end)}
+    ${tab?.rough ? '<span class="tag">rough guess</span>' : ""}
+    <details><summary>hour by hour</summary>${tableHTML(w)}</details>
+  </div>`;
 }
+
+function chipHTML(sit) {
+  const { scored, cfg } = state;
+  const [start, end] = windowOf(sit, cfg);
+  const w = scoreWindow(scored, sit.date, start, end, PROFILE);
+  const label = sit.ride === "in" ? "in" : "home";
+  if (!w) return `<span class="chip none">${label} –</span>`;
+  return `<span class="chip ${w.band.color} ${sit.done ? "done" : ""}" title="${w.band.label}">${label} ${w.penalty}</span>`;
+}
+
+function render() {
+  const { raw, scored, cfg, picked } = state;
+  const now = localNow(raw.utc_offset_seconds);
+  const tabs = dayTabs([...new Set(scored.map(h => h.date))], now.date);
+  const tabsByDate = Object.fromEntries(tabs.map(t => [t.date, t]));
+  const sits = picked ? daySituations(picked, now, cfg) : defaultSituations(now, cfg);
+  const week = tabs.map(t => {
+    const [am, pm] = daySituations(t.date, now, cfg);
+    return `<button type="button" class="day ${t.date === picked ? "picked" : ""}" data-date="${t.date}">
+      <span>${t.name}${t.rough ? ' <span class="tag">rough guess</span>' : ""}</span>${chipHTML(am)}${chipHTML(pm)}
+    </button>`;
+  }).join("");
+  $("days").innerHTML = `
+    ${picked ? '<button type="button" class="back" data-date="">← Back to now</button>' : ""}
+    <div class="windows">${sits.map(s => situationHTML(s, tabsByDate)).join("")}</div>
+    <h2 class="week-title">The week</h2>
+    <div class="week">${week}</div>`;
+}
+
+$("days").addEventListener("click", e => {
+  const b = e.target.closest("button[data-date]");
+  if (!b || !state) return;
+  state.picked = b.dataset.date || null;
+  render();
+  if (state.picked) window.scrollTo({ top: $("days").offsetTop - 8, behavior: "smooth" });
+});
 
 async function run() {
   const cfg = loadCfg();
-  const form = document.getElementById("form");
-  for (const k of Object.keys(DEFAULTS)) form.elements[k].value = cfg[k];
-  const status = document.getElementById("status");
-  status.textContent = "Loading forecast...";
+  $("placeName").textContent = cfg.place;
+  for (const k of FORM_KEYS) $("form").elements[k].value = cfg[k];
+  $("status").textContent = "Loading forecast...";
   try {
     const raw = await fetchForecast(cfg);
-    render(raw, cfg);
-    status.textContent = "Updated " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    state = { raw, scored: scoreAll(raw, PROFILE), cfg, picked: null };
+    render();
+    $("status").textContent = "Updated " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   } catch (e) {
-    status.textContent = "Could not load the forecast: " + e.message;
+    $("status").textContent = "Could not load the forecast: " + e.message;
   }
 }
 
-document.getElementById("form").addEventListener("submit", e => {
+// ================= location: search (main way), "use my location", coordinates (extra) =================
+function setPlace(p) {
+  saveCfg({ ...loadCfg(), ...p });
+  $("q").value = "";
+  closeResults();
+  showMsg("");
+  run();
+}
+
+function showMsg(text) {
+  $("placeMsg").textContent = text;
+  $("placeMsg").hidden = !text;
+}
+
+let found = [], searchTimer = null, searchAbort = null;
+
+function closeResults() {
+  found = [];
+  $("results").hidden = true;
+  $("results").innerHTML = "";
+  $("q").setAttribute("aria-expanded", "false");
+}
+
+function showResults(list) {
+  found = list;
+  if (!list.length) { closeResults(); showMsg("No town or city found with that name."); return; }
+  showMsg("");
+  $("results").innerHTML = list.map((r, i) =>
+    `<li role="option"><button type="button" data-i="${i}">${esc(placeLabel(r))}</button></li>`).join("");
+  $("results").hidden = false;
+  $("q").setAttribute("aria-expanded", "true");
+}
+
+// Search after typing stops for a moment, and cancel a search that is still running.
+$("q").addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchAbort?.abort();
+  const q = $("q").value;
+  if (q.trim().length < MIN_SEARCH_CHARS) { closeResults(); showMsg(""); return; }
+  searchTimer = setTimeout(async () => {
+    searchAbort = new AbortController();
+    try { showResults(await searchPlaces(q, searchAbort.signal)); }
+    catch (e) { if (e.name !== "AbortError") showMsg("Place search failed: " + e.message); }
+  }, 300);
+});
+$("q").addEventListener("keydown", e => {
+  if (e.key === "Enter" && found.length) { e.preventDefault(); setPlace(toPlace(found[0])); }
+  if (e.key === "Escape") closeResults();
+});
+$("results").addEventListener("click", e => {
+  const b = e.target.closest("button[data-i]");
+  if (b) setPlace(toPlace(found[+b.dataset.i]));
+});
+
+// Only on a tap (browsers want a user gesture). If it fails, point to the search box.
+$("geo").addEventListener("click", () => {
+  const fail = why => { showMsg(`Could not get your location (${why}). Search for your city instead.`); $("q").focus(); };
+  if (!navigator.geolocation) return fail("not supported here");
+  showMsg("Finding you...");
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const lat = +pos.coords.latitude.toFixed(4), lon = +pos.coords.longitude.toFixed(4);
+    let place;
+    try { place = await nameForCoords(lat, lon); }
+    catch (e) { place = `${lat}, ${lon}`; }
+    setPlace({ lat, lon, place });
+  }, err => fail(err.code === err.PERMISSION_DENIED ? "permission denied" : "it timed out or failed"),
+  { timeout: 10000, maximumAge: 10 * 60 * 1000 });
+});
+
+// Ride times, plus typing coordinates by hand as an extra.
+$("form").addEventListener("submit", e => {
   e.preventDefault();
-  const f = e.target.elements, cfg = {};
-  for (const k of Object.keys(DEFAULTS)) cfg[k] = Number(f[k].value);
+  const old = loadCfg(), f = e.target.elements, cfg = { ...old };
+  for (const k of FORM_KEYS) cfg[k] = Number(f[k].value);
+  if (cfg.lat !== old.lat || cfg.lon !== old.lon) cfg.place = `${cfg.lat}, ${cfg.lon}`;
   saveCfg(cfg);
   run();
-});
-document.getElementById("geo").addEventListener("click", () => {
-  navigator.geolocation?.getCurrentPosition(p => {
-    const f = document.getElementById("form").elements;
-    f.lat.value = p.coords.latitude.toFixed(4);
-    f.lon.value = p.coords.longitude.toFixed(4);
-  });
 });
 
 run();

@@ -1,0 +1,57 @@
+// What to show, and when. Pure functions (no DOM), tested in test/view.test.js.
+// Times are always the forecast location's local time, not the device's, so the page
+// gives the right answer even if you look at New York from another time zone.
+
+// Local date and hour (with fraction) at a place, from Open-Meteo's utc_offset_seconds.
+export function localNow(utcOffsetSeconds, nowMs = Date.now()) {
+  const iso = new Date(nowMs + utcOffsetSeconds * 1000).toISOString(); // shifted, so read as local
+  return { date: iso.slice(0, 10), hour: +iso.slice(11, 13) + +iso.slice(14, 16) / 60 };
+}
+
+export function addDays(date, n) {
+  const d = new Date(date + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+// The two situations (pictures) the page opens on. A window counts as over at its end hour.
+//   before the evening ride starts: today's ride in + ride home (ride in marked done once past)
+//   during the evening ride:        tonight's ride home + tomorrow's ride in
+//   after the evening ride:         tomorrow's ride in + ride home
+export function defaultSituations(now, cfg) {
+  const today = now.date, tomorrow = addDays(today, 1);
+  if (now.hour < cfg.pmStart) {
+    return [
+      { date: today, ride: "in", done: now.hour >= cfg.amEnd },
+      { date: today, ride: "home", done: false },
+    ];
+  }
+  if (now.hour < cfg.pmEnd) {
+    return [
+      { date: today, ride: "home", done: false },
+      { date: tomorrow, ride: "in", done: false },
+    ];
+  }
+  return [
+    { date: tomorrow, ride: "in", done: false },
+    { date: tomorrow, ride: "home", done: false },
+  ];
+}
+
+// A day picked from the tabs: always its ride in + ride home.
+export function daySituations(date, now, cfg) {
+  return [
+    { date, ride: "in", done: date < now.date || (date === now.date && now.hour >= cfg.amEnd) },
+    { date, ride: "home", done: date < now.date || (date === now.date && now.hour >= cfg.pmEnd) },
+  ];
+}
+
+// Day tabs: Today, Tomorrow, then weekday names. From roughFrom days ahead, mark as rough guess.
+export function dayTabs(dates, today, roughFrom = 3) {
+  return dates.filter(d => d >= today).map(date => {
+    const ahead = Math.round((Date.parse(date) - Date.parse(today)) / 86400000);
+    const name = ahead === 0 ? "Today" : ahead === 1 ? "Tomorrow"
+      : new Date(date + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
+    return { date, name, rough: ahead >= roughFrom };
+  });
+}
