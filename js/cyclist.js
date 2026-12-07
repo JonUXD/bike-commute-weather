@@ -7,37 +7,19 @@
 //   face:   "smile" | "neutral" | "grimace"     wind: animation speed (1 = normal)
 //   color:  "green" | "yellow" | "red"          rider: "woman" | "man"
 //   label:  text for screen readers
-// Call installDefs(document) once per page: it adds the shared filters the pictures use.
+//
+// Speed: the pencil look comes from SVG filters, which are slow to redraw. So everything that
+// does not move (colour wash, bike, rider, night) is drawn ONCE into an image, in three slightly
+// different wobbles that take turns (the "boil"). Only the moving bits (wind, rain, snow, scarf,
+// hair, breath) are live SVG on top, and they never touch a filter.
 
 const INK = "#2b2b2b", PAPER = "#fffdf8", BLUE = "#4a78c2", SCARF = "#c8553d", HAIR = "#5a3b2a";
 const WASH = { green: "#bfe0b0", yellow: "#f5dc8c", red: "#f2b6a8" };
 const BOIL_SEEDS = [[3, 5], [11, 8], [21, 13]];   // one [wobble, grain] pair per pencil frame
 
-// Shared <defs>: pencil wobble (one filter per boil frame), rough edge for the colour wash,
-// the card clip and the bike light beam. All ids start with "cy-".
-export const DEFS_SVG = `<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
-  ${BOIL_SEEDS.map(([w, g], i) => `
-  <filter id="cy-pencil${i}" filterUnits="userSpaceOnUse" x="0" y="0" width="320" height="320">
-    <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="${w}" result="n"/>
-    <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="d"/>
-    <feTurbulence type="fractalNoise" baseFrequency="0.9" seed="${g}" result="g"/>
-    <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 2.4 0.3" result="ga"/>
-    <feComposite in="d" in2="ga" operator="in"/>
-  </filter>`).join("")}
-  <filter id="cy-rough" filterUnits="userSpaceOnUse" x="0" y="0" width="320" height="320">
-    <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="2" result="n"/>
-    <feDisplacementMap in="SourceGraphic" in2="n" scale="12" xChannelSelector="R" yChannelSelector="G"/>
-  </filter>
-  <clipPath id="cy-card"><rect x="14" y="14" width="292" height="292" rx="18"/></clipPath>
-  <linearGradient id="cy-beam" x1="0" x2="1">
-    <stop offset="0" stop-color="#ffe680" stop-opacity=".9"/>
-    <stop offset="1" stop-color="#ffe680" stop-opacity="0"/>
-  </linearGradient>
-</defs></svg>`;
-
-export function installDefs(doc) {
-  if (!doc.getElementById("cy-rough")) doc.body.insertAdjacentHTML("beforeend", DEFS_SVG);
-}
+// Lamp position, and the cone of light it throws onto the road ahead.
+const LAMP = [208, 184];
+const CONE = "M208 184 L326 196 L326 300 L246 300 Z";
 
 // Outlined limb: thick ink stroke with a thinner paper stroke on top.
 const limb = (d, outer, inner, ink = INK) =>
@@ -56,13 +38,6 @@ function staticLayers(o) {
   const L = new Set(o.layers), lean = L.has("lean"), woman = o.rider !== "man", out = [];
 
   // sky
-  if (L.has("dark")) {
-    let hatch = "";
-    for (let x = -80; x < 340; x += 8) hatch += `M${x} 150 l74 -136 `;
-    out.push(`<path d="${hatch}" stroke="#3d4a66" stroke-width="1" opacity=".3"/>`);
-    out.push(`<path d="M58 38 a24 24 0 1 0 18 40 a19 19 0 1 1 -18 -40 Z" fill="#f6e7a6"/>`);
-    out.push(`<g stroke-width="1.4">${[[112,36],[250,30],[292,66],[36,128],[270,110]].map(([x,y]) => asterisk(x,y,3)).join("")}</g>`);
-  }
   if (L.has("sun")) {
     out.push(`<circle cx="270" cy="66" r="16" fill="#f6c86b"/>`);
     out.push(`<path d="${[...Array(10)].map((_, i) => {
@@ -160,15 +135,17 @@ function staticLayers(o) {
 function animatedLayers(o) {
   const L = new Set(o.layers), lean = L.has("lean"), out = [];
   const shift = k => (lean ? LEAN_SHIFT[k] : [0, 0]).join(" ");
+  // These sit on top of the night tint, so at night they get pre-darkened colours to match.
+  const dark = L.has("dark"), hair = dark ? "#3a2e35" : HAIR, scarf = dark ? "#6e3a3f" : SCARF;
   if (o.rider !== "man") {   // ponytail out the back of the helmet, flaps faster with wind
     out.push(`<g transform="translate(${shift("hair")})"><path class="cy-flap"
-      d="M151 76 C136 72 124 80 112 92 C122 92 136 90 151 86 Z" fill="${HAIR}" stroke="${INK}" stroke-width="2"
+      d="M151 76 C136 72 124 80 112 92 C122 92 136 90 151 86 Z" fill="${hair}" stroke="${INK}" stroke-width="2"
       stroke-linejoin="round"/></g>`);
   }
   if (L.has("scarf")) {
     out.push(`<g transform="translate(${shift("scarf")})"><path class="cy-flap"
       d="M154 112 C140 108 128 114 110 108 L106 118 C124 124 140 120 154 120 Z M126 113 L124 120 M138 112 L137 120"
-      fill="${SCARF}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/></g>`);
+      fill="${scarf}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/></g>`);
   }
   if (L.has("wind")) {
     const lines = [[236, 36], [262, 124], [226, 208], [280, 166], [58, 150], [96, 34]];
@@ -199,20 +176,62 @@ function animatedLayers(o) {
   return out.join("\n");
 }
 
+// Night: tint the whole scene dark blue, except a cone of lamp light on the road ahead.
+// Moon and stars go on top of the tint so they stay bright.
+function night() {
+  return `
+  <rect width="320" height="320" fill="#16213d" opacity=".5" mask="url(#cy-night)"/>
+  <path d="${CONE}" fill="url(#cy-cone)"/>
+  <circle cx="${LAMP[0]}" cy="${LAMP[1]}" r="16" fill="url(#cy-glow)"/>
+  <circle cx="50" cy="229" r="9" fill="#e04b3a" opacity=".35"/>
+  <g filter="url(#cy-pencil)" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round">
+    <path d="M58 38 a24 24 0 1 0 18 40 a19 19 0 1 1 -18 -40 Z" fill="#f6e7a6" stroke-width="2.4"/>
+    <g stroke="#f6e7a6">${[[112,36],[250,30],[292,66],[36,128],[270,110]].map(([x, y]) => asterisk(x, y, 3)).join("")}</g>
+  </g>`;
+}
+
+// One complete, self-contained still frame (its own filters), as an SVG document string.
+export function frameSVG(o, seed = BOIL_SEEDS[0]) {
+  const [w, g] = seed, dark = o.layers.includes("dark");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320"><defs>
+    <filter id="cy-pencil" filterUnits="userSpaceOnUse" x="0" y="0" width="320" height="320">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="${w}" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" seed="${g}" result="g"/>
+      <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 2.4 0.3" result="ga"/>
+      <feComposite in="d" in2="ga" operator="in"/>
+    </filter>
+    <filter id="cy-rough" filterUnits="userSpaceOnUse" x="0" y="0" width="320" height="320">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="2" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="12" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <clipPath id="cy-card"><rect x="14" y="14" width="292" height="292" rx="18"/></clipPath>
+    ${dark ? `
+    <linearGradient id="cy-cone-mask" x1="0" x2="1"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <mask id="cy-night"><rect width="320" height="320" fill="#fff"/><path d="${CONE}" fill="url(#cy-cone-mask)"/></mask>
+    <linearGradient id="cy-cone" x1="0" x2="1"><stop offset="0" stop-color="#ffe680" stop-opacity=".75"/><stop offset="1" stop-color="#ffe680" stop-opacity="0"/></linearGradient>
+    <radialGradient id="cy-glow"><stop offset="0" stop-color="#fff6c4"/><stop offset="1" stop-color="#ffe680" stop-opacity="0"/></radialGradient>` : ""}
+  </defs>
+  <rect width="320" height="320" rx="14" fill="${PAPER}"/>
+  <rect x="14" y="14" width="292" height="292" rx="18" fill="${WASH[o.color] || WASH.yellow}" opacity=".85" filter="url(#cy-rough)"/>
+  <g clip-path="url(#cy-card)">
+    <g filter="url(#cy-pencil)" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      ${staticLayers(o)}
+    </g>
+    ${dark ? night() : ""}
+  </g>
+</svg>`;
+}
+
+const asImage = svg => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+
 export function cyclistSVG(o) {
-  const s = staticLayers(o);
-  const beam = o.layers.includes("dark")
-    ? `<path class="cy-beam" d="M212 184 L318 152 L318 236 Z" fill="url(#cy-beam)"/>` : "";
-  const frames = BOIL_SEEDS.map((_, i) =>
-    `<g class="cy-boil cy-f${i}" filter="url(#cy-pencil${i})">${s}</g>`).join("");
+  const frames = BOIL_SEEDS.map((seed, i) =>
+    `<image class="cy-boil cy-f${i}" width="320" height="320" href="${asImage(frameSVG(o, seed))}"/>`).join("");
+  // The nested <svg> clips the moving bits to the picture's square.
   return `<svg class="cyclist" viewBox="0 0 320 320" role="img" aria-label="${escAttr(o.label || "")}"
       style="--wind:${o.wind || 1}">
-    <rect width="320" height="320" rx="14" fill="${PAPER}"/>
-    <rect x="14" y="14" width="292" height="292" rx="18" fill="${WASH[o.color] || WASH.yellow}" opacity=".85" filter="url(#cy-rough)"/>
-    <g clip-path="url(#cy-card)">
-      ${beam}
-      <g fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${frames}</g>
-      ${animatedLayers(o)}
-    </g>
+    ${frames}
+    <svg x="14" y="14" width="292" height="292" viewBox="14 14 292 292">${animatedLayers(o)}</svg>
   </svg>`;
 }

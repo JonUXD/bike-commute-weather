@@ -19,16 +19,37 @@ export function windChill(tempF, windMph) {
   return 35.74 + 0.6215 * tempF - 35.75 * v + 0.4275 * tempF * v;
 }
 
+// Dawn and dusk are light enough to ride without it feeling like night: count an hour as
+// dark only if it is more than this many minutes before sunrise or after sunset.
+export const TWILIGHT_MINUTES = 30;
+
+// date -> [first light, last light] in minutes after midnight, from Open-Meteo's daily sunrise/sunset.
+function lightByDate(daily) {
+  const out = {};
+  if (!daily?.time || !daily.sunrise || !daily.sunset) return out;
+  const mins = t => +t.slice(11, 13) * 60 + +t.slice(14, 16);
+  daily.time.forEach((date, i) => {
+    if (daily.sunrise[i] && daily.sunset[i]) {
+      out[date] = [mins(daily.sunrise[i]) - TWILIGHT_MINUTES, mins(daily.sunset[i]) + TWILIGHT_MINUTES];
+    }
+  });
+  return out;
+}
+
 // Turn Open-Meteo's column arrays into one object per hour. Missing values become null
 // (never 0, so a gap in the data is not mistaken for "no wind" or "no rain").
-export function buildHours(h) {
+// `day` (is it light out) comes from sunrise/sunset when given, else from Open-Meteo's is_day.
+export function buildHours(h, daily) {
+  const light = lightByDate(daily);
   const val = (col, i) => {
     const v = h[col]?.[i];
     return typeof v === "number" && Number.isFinite(v) ? v : null;
   };
-  return h.time.map((t, i) => ({
-    date: t.slice(0, 10),             // local time at the place, because we ask for timezone=auto
-    hour: +t.slice(11, 13),
+  return h.time.map((t, i) => {
+    const date = t.slice(0, 10), hour = +t.slice(11, 13), sun = light[date];
+    return {
+    date,                             // local time at the place, because we ask for timezone=auto
+    hour,
     temp: val("temperature_2m", i),
     feels: val("apparent_temperature", i),
     wind: val("wind_speed_10m", i),
@@ -36,8 +57,9 @@ export function buildHours(h) {
     pop: val("precipitation_probability", i),
     precip: val("precipitation", i),
     snow: val("snowfall", i),
-    day: h.is_day?.[i] === 1,
-  }));
+    day: sun ? hour * 60 >= sun[0] && hour * 60 <= sun[1] : h.is_day?.[i] === 1,
+    };
+  });
 }
 
 // Values the profile can use besides the raw ones:
@@ -80,7 +102,7 @@ export function scoreHour(hours, i, profile) {
 }
 
 export function scoreAll(raw, profile) {
-  const hours = buildHours(raw.hourly);
+  const hours = buildHours(raw.hourly, raw.daily);
   return hours.map((_, i) => scoreHour(hours, i, profile));
 }
 

@@ -30,7 +30,7 @@
   <div class="grid" id="grid"></div>
 </main>
 <script type="module">
-import { cyclistSVG, installDefs } from "../js/cyclist.js";
+import { cyclistSVG } from "../js/cyclist.js";
 
 const SITUATIONS = [
   ["Nice", "green", "smile", 0.6, ["sun"]],
@@ -48,7 +48,6 @@ const SITUATIONS = [
   ["Cool and dark", "green", "smile", 0.6, ["gloves", "dark"]],
 ];
 
-installDefs(document);
 function render(rider) {
   document.querySelectorAll("[data-rider]").forEach(b => b.setAttribute("aria-pressed", b.dataset.rider === rider));
   document.getElementById("grid").innerHTML = SITUATIONS.map(([label, color, face, wind, layers]) => `

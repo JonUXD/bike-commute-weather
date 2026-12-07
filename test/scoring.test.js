@@ -134,3 +134,15 @@ for (const [id, p] of Object.entries(PROFILES)) {
     for (let s = 0; s <= 100; s++) assert.ok(bandOf(s, p), `no band for score ${s}`);
   });
 }
+
+test("dark comes from sunrise/sunset with twilight, not from is_day", () => {
+  // New York in December: sunrise 7:08, sunset 16:31. is_day says 7:00 is night,
+  // but it is already light out, so a 7-8am ride is not dark; a 5-8pm ride is.
+  const r = raw({ 7: { day: 0 } });
+  r.daily = { time: ["2026-12-07"], sunrise: ["2026-12-07T07:08"], sunset: ["2026-12-07T16:31"] };
+  const scored = scoreAll(r, BIKE);
+  assert.equal(scoreWindow(scored, "2026-12-07", 7, 8, BIKE).dark, false);
+  assert.equal(scoreWindow(scored, "2026-12-07", 17, 20, BIKE).dark, true);
+  // 6:00 is more than 30 minutes before sunrise: dark.
+  assert.equal(scoreWindow(scored, "2026-12-07", 6, 6, BIKE).dark, true);
+});

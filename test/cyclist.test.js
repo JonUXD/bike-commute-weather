@@ -10,8 +10,8 @@ test("layers switch their drawing on and off", () => {
   assert.ok(svg({ layers: ["rain"] }).includes("cy-rain"));
   assert.ok(svg({ layers: ["snow"] }).includes("cy-snow"));
   assert.ok(svg({ layers: ["wind"] }).includes("cy-wind"));
-  assert.ok(svg({ layers: ["dark"] }).includes("cy-beam"));
-  assert.ok(!svg({}).includes("cy-beam"));
+  assert.ok(svg({ layers: ["dark"] }).includes("cy-night"));
+  assert.ok(!svg({}).includes("cy-night"));
 });
 
 test("wind speed reaches the animation through a CSS variable", () => {
@@ -31,4 +31,12 @@ test("every face and colour renders without undefined bits", () => {
   for (const face of ["smile", "neutral", "grimace"])
     for (const color of ["green", "yellow", "red"])
       assert.ok(!svg({ face, color, layers: ["scarf", "lean", "breath", "sweat", "ice", "sun"] }).includes("undefined"));
+});
+
+test("the still drawing is three pre-rendered images; filters never sit in the live SVG", () => {
+  const out = svg({ layers: ["rain", "wind"] });
+  assert.equal((out.match(/<image /g) || []).length, 3);
+  const live = out.replace(/href="[^"]*"/g, "");      // drop the image contents
+  assert.ok(!live.includes("filter"));
+  assert.ok(live.includes("cy-rain") && live.includes("cy-wind"));
 });
