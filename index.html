@@ -74,113 +74,20 @@
   <div id="days"></div>
 
   <footer>
-    Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0).
+    <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>
+    (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).
     Forecasts are guesses, and this is a vibe check, not a safety guarantee.
   </footer>
 </main>
 
-<script>
-// ================= pure logic (no DOM) =================
-// Everything you will want to tweak is up here.
+<script type="module">
+// Scoring lives in js/scoring.js (engine) and js/profiles.js (factors, curves, labels).
+// ES modules do not load from file://, so serve the folder: python3 -m http.server
+import { scoreAll, scoreWindow } from "./js/scoring.js";
+import { BIKE } from "./js/profiles.js";
 
+const PROFILE = BIKE;
 const DEFAULTS = { lat: 40.7128, lon: -74.0060, amStart: 7, amEnd: 8, pmStart: 17, pmEnd: 20 };
-
-// Sufferometer bands: [upper bound (exclusive), label]. Rename to taste.
-const LABELS = [
-  [15,  "Butter smooth"],
-  [30,  "Pleasant, almost suspicious"],
-  [45,  "Character building"],
-  [60,  "Questionable life choices"],
-  [80,  "Absolutely not"],
-  [101, "Stay home, legend"],
-];
-const GREEN_BELOW = 30;   // below this = green
-const YELLOW_BELOW = 60;  // below this = yellow, else red
-
-// Piecewise-linear lookup: pts = [[x, penalty], ...] with x ascending, clamped at both ends.
-function ramp(x, pts) {
-  if (x <= pts[0][0]) return pts[0][1];
-  for (let i = 1; i < pts.length; i++) {
-    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
-    if (x <= x1) return y0 + (y1 - y0) * (x - x0) / (x1 - x0);
-  }
-  return pts[pts.length - 1][1];
-}
-
-// Penalty curves (0 = no problem, 100 = no way). Units: F, mph, inches.
-const COLD_CURVE = [[5,100],[15,90],[25,65],[32,40],[40,15],[50,0]];  // by feels-like temp
-const HEAT_CURVE = [[85,0],[95,50],[102,100]];                         // by feels-like temp
-const WIND_CURVE = [[15,0],[25,35],[35,75],[45,100]];                  // by GUST speed
-
-// Turn Open-Meteo's column arrays into one object per hour.
-function buildHours(h) {
-  return h.time.map((t, i) => ({
-    date: t.slice(0, 10),             // local time because we ask for timezone=auto
-    hour: +t.slice(11, 13),
-    temp: h.temperature_2m[i],
-    feels: h.apparent_temperature[i],
-    gust: h.wind_gusts_10m[i] ?? 0,
-    pop: h.precipitation_probability[i] ?? 0,
-    precip: h.precipitation[i] ?? 0,
-    snow: h.snowfall[i] ?? 0,
-    day: h.is_day[i] === 1,
-  }));
-}
-
-// Score one hour. Biggest single problem dominates; the rest add a little on top.
-function scoreHour(hours, i) {
-  const x = hours[i];
-  // "was it wet recently?" looks back 6 hours (this is what makes black ice detectable)
-  let wet = false;
-  for (let k = Math.max(0, i - 6); k <= i; k++) {
-    if (hours[k].precip > 0.005 || hours[k].snow > 0.005) wet = true;
-  }
-  const f = {
-    cold: ramp(x.feels, COLD_CURVE),
-    heat: ramp(x.feels, HEAT_CURVE),
-    wind: ramp(x.gust, WIND_CURVE),
-    rain: Math.min(100, x.pop * 0.6 + Math.min(40, x.precip * 400)),
-    snow: x.snow > 0.01 ? 70 : 0,
-    ice:  (x.temp <= 34 && wet) ? 85 : 0,
-  };
-  const vals = Object.values(f);
-  const max = Math.max(...vals);
-  const rest = vals.reduce((a, b) => a + b, 0) - max;
-  const penalty = Math.min(100, Math.round(max + 0.3 * rest));
-  return { ...x, f, penalty };
-}
-
-const REASON = {
-  cold: h => `feels ${Math.round(h.feels)}°F`,
-  heat: h => `feels ${Math.round(h.feels)}°F`,
-  wind: h => `gusts ${Math.round(h.gust)} mph`,
-  rain: h => `${Math.round(h.pop)}% chance of rain`,
-  snow: () => `snow`,
-  ice:  h => `ice risk (${Math.round(h.temp)}°F after precip)`,
-};
-
-// A commute window = worst hour between start and end (both hours inclusive;
-// Open-Meteo precip is "the hour before this timestamp", so the end hour matters).
-function scoreWindow(scored, date, start, end) {
-  const hrs = scored.filter(h => h.date === date && h.hour >= start && h.hour <= end);
-  if (!hrs.length) return null;
-  const worst = hrs.reduce((a, b) => (b.penalty > a.penalty ? b : a));
-  const reasons = Object.entries(worst.f)
-    .filter(([, p]) => p >= 20)
-    .sort((a, b) => b[1] - a[1])
-    .map(([k]) => REASON[k](worst));
-  return { penalty: worst.penalty, reasons, dark: hrs.some(h => !h.day), hours: hrs };
-}
-
-const colorOf = p => (p < GREEN_BELOW ? "green" : p < YELLOW_BELOW ? "yellow" : "red");
-const labelOf = p => LABELS.find(([max]) => p < max)[1];
-
-function scoreAll(raw) {
-  const hours = buildHours(raw.hourly);
-  return hours.map((_, i) => scoreHour(hours, i));
-}
-// ================= end pure logic =================
-
 
 // ================= browser stuff =================
 function loadCfg() {
@@ -194,7 +101,7 @@ function saveCfg(cfg) {
 async function fetchForecast(cfg) {
   const url = "https://api.open-meteo.com/v1/forecast?" + new URLSearchParams({
     latitude: cfg.lat, longitude: cfg.lon,
-    hourly: "temperature_2m,apparent_temperature,precipitation_probability,precipitation,snowfall,wind_gusts_10m,is_day",
+    hourly: "temperature_2m,apparent_temperature,precipitation_probability,precipitation,snowfall,wind_speed_10m,wind_gusts_10m,is_day",
     current: "temperature_2m",
     temperature_unit: "fahrenheit", wind_speed_unit: "mph", precipitation_unit: "inch",
     timezone: "auto", past_days: 1, forecast_days: 6,
@@ -208,29 +115,31 @@ const hh = h => (h % 12 || 12) + (h < 12 ? "am" : "pm");
 
 function winHTML(name, w, start, end) {
   if (!w) return `<div class="win none"><div class="lbl">${name}</div><div class="name">no data</div></div>`;
-  const why = w.reasons.length ? w.reasons.join(", ") : "nothing to complain about";
-  return `<div class="win ${colorOf(w.penalty)}">
+  const why = (w.reasons.length ? w.reasons.join(", ") : "nothing to complain about") +
+    (w.missing.length ? ` (no data for: ${w.missing.join(", ")})` : "");
+  return `<div class="win ${w.band.color}">
     <div class="lbl">${name} ${hh(start)}-${hh(end)} ${w.dark ? "🌙 dark" : ""}</div>
     <div class="num">${w.penalty}</div>
-    <div class="name">${labelOf(w.penalty)}</div>
+    <div class="name">${w.band.label}</div>
     <div class="why">${why}</div>
   </div>`;
 }
 
 function tableHTML(w) {
   if (!w) return "";
+  const n = (v, d = 0) => (v === null ? "–" : v.toFixed(d));
   return `<table><tr><th>hour</th><th>feels</th><th>gust</th><th>rain%</th><th>in</th><th>score</th></tr>` +
-    w.hours.map(h => `<tr><td>${hh(h.hour)}</td><td>${Math.round(h.feels)}</td><td>${Math.round(h.gust)}</td>
-      <td>${h.pop}</td><td>${h.precip.toFixed(2)}</td><td>${h.penalty}</td></tr>`).join("") + `</table>`;
+    w.hours.map(h => `<tr><td>${hh(h.hour)}</td><td>${n(h.feels)}</td><td>${n(h.gust)}</td>
+      <td>${n(h.pop)}</td><td>${n(h.precip, 2)}</td><td>${h.penalty}</td></tr>`).join("") + `</table>`;
 }
 
 function render(raw, cfg) {
-  const scored = scoreAll(raw);
+  const scored = scoreAll(raw, PROFILE);
   const today = raw.current.time.slice(0, 10);
   const dates = [...new Set(scored.map(h => h.date))].filter(d => d >= today).slice(0, 5);
   const out = dates.map((date, n) => {
-    const am = scoreWindow(scored, date, cfg.amStart, cfg.amEnd);
-    const pm = scoreWindow(scored, date, cfg.pmStart, cfg.pmEnd);
+    const am = scoreWindow(scored, date, cfg.amStart, cfg.amEnd, PROFILE);
+    const pm = scoreWindow(scored, date, cfg.pmStart, cfg.pmEnd, PROFILE);
     const d = new Date(date + "T12:00:00");
     const nice = d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
     const name = n === 0 ? "Today" : n === 1 ? "Tomorrow" : d.toLocaleDateString(undefined, { weekday: "long" });

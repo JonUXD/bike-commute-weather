@@ -1,0 +1,65 @@
+// Profiles: everything that differs between transport modes, held as plain data.
+// Units: °F, mph, inches (the app asks Open-Meteo for these).
+//
+// A factor reads one value from the hour (`input`) and turns it into a penalty with `curve`:
+// [[value, penalty], ...], values ascending, penalty 0 = fine, 100 = no way, linear in between,
+// flat beyond both ends.
+//   preceding: true  -> Open-Meteo reports this for the hour before the timestamp (see scoreWindow)
+//   onlyIf: "wet"    -> only counts when that derived flag is true
+//   reason           -> shown when the factor is a real problem; {name} is replaced by the value
+//
+// Inputs available: temp, feels, rideFeels, wind, gust, pop, precip, snow (see scoring.js).
+
+export const BIKE = {
+  id: "bike",
+  name: "Bike",
+
+  // Wind you make by riding, added to the wind for the wind chill. 0 = use plain feels-like.
+  // The cold curve below is written for this riding feels-like (about 5-9°F colder than the app's).
+  ridingSpeedMph: 12,
+
+  // "Wet" = more than minInches of rain or snow in the last lookbackHours (drives ice risk).
+  wet: { lookbackHours: 6, minInches: 0.005 },
+
+  restWeight: 0.3, // how much the non-worst factors add on top of the worst one
+  reasonMin: 20,   // factors at or above this penalty are listed as reasons
+
+  factors: {
+    // Tuned 2026-12-06: happy down to an app feels-like of 40°F (riding ~35), red from ~32°F (riding ~26).
+    cold:       { input: "rideFeels", curve: [[10, 100], [20, 85], [26, 60], [33, 30], [38, 15], [45, 0]],
+                  reason: "feels {rideFeels}°F" },
+    heat:       { input: "feels", curve: [[85, 0], [95, 50], [102, 100]],
+                  reason: "feels {feels}°F" },
+    // Tuned 2026-12-06: steady wind annoying from 10 mph, 30 mph is crazy.
+    wind:       { input: "wind", curve: [[8, 0], [10, 15], [15, 40], [20, 65], [25, 85], [30, 100]],
+                  reason: "wind {wind} mph" },
+    // Gusts run about 1.5x the steady wind, so the same tolerance at about 1.5x the speed.
+    gust:       { input: "gust", preceding: true, curve: [[15, 0], [20, 20], [25, 35], [30, 55], [38, 80], [45, 100]],
+                  reason: "gusts {gust} mph" },
+    // Amount leads: heavy rain is red whatever the chance says.
+    // Tuned 2026-12-06 ("no rain at all"): steady drizzle is yellow, light rain is red.
+    rain:       { input: "precip", preceding: true,
+                  curve: [[0.003, 0], [0.01, 35], [0.03, 55], [0.05, 70], [0.1, 90], [0.2, 100]],
+                  reason: "rain {precip} in/h" },
+    // Chance alone can only make it yellow, never red.
+    rainChance: { input: "pop", preceding: true, curve: [[10, 0], [30, 15], [60, 35], [90, 50], [100, 55]],
+                  reason: "{pop}% chance of rain" },
+    snow:       { input: "snow", preceding: true, curve: [[0.005, 0], [0.02, 45], [0.1, 70], [0.4, 100]],
+                  reason: "snow" },
+    ice:        { input: "temp", onlyIf: "wet", curve: [[33, 85], [35, 0]],
+                  reason: "ice risk ({temp}°F after rain or snow)" },
+  },
+
+  // Sufferometer bands, checked in order: the first with penalty < below wins.
+  // Colour lives next to the label so the two cannot drift apart.
+  bands: [
+    { below: 15,  color: "green",  label: "Butter smooth" },
+    { below: 30,  color: "green",  label: "Pleasant, almost suspicious" },
+    { below: 45,  color: "yellow", label: "Character building" },
+    { below: 60,  color: "yellow", label: "Questionable life choices" },
+    { below: 80,  color: "red",    label: "Absolutely not" },
+    { below: 101, color: "red",    label: "Stay home, legend" },
+  ],
+};
+
+export const PROFILES = { bike: BIKE };

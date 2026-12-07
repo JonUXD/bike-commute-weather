@@ -21,6 +21,14 @@ as a lookahead (with later days marked as rough guesses).
 - `index.html` in this folder is only a scoring prototype. Its card layout will be replaced by
   the default view and the cyclist picture below.
 
+## Run it
+- Page: `python3 -m http.server 8000` in this folder, then open http://localhost:8000
+  (the scoring is an ES module, which does not load from `file://`; localhost also lets
+  "Use my location" work).
+- Tests: `node --test` (Node 20+, nothing to install).
+- Scoring: `js/scoring.js` is the engine, `js/profiles.js` holds the bike profile (factors,
+  penalty curves, labels and colours) as data.
+
 ## Factors in v0
 Feels-like cold and heat, wind gusts, rain chance and amount, snow, ice risk
 (near freezing after recent precipitation), and a dark flag for the ride home.
