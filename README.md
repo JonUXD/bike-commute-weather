@@ -29,6 +29,18 @@ as a lookahead (with later days marked as rough guesses).
 - Scoring: `js/scoring.js` is the engine, `js/profiles.js` holds the bike profile (factors,
   penalty curves, labels and colours) as data.
 
+## Live site
+https://jonuxd.github.io/bike-commute-weather/ (GitHub Pages, updates on every push to main).
+Scenarios page: https://jonuxd.github.io/bike-commute-weather/scenarios.html
+
+## Next up (noted 2026-12-06)
+- Link to the scenarios page from the main page (right now you only reach it by typing the URL).
+- Show the man / woman toggle on the main page (it is hidden in "Ride times and coordinates").
+- More commuter types: walking, scooter, maybe motorbike. The scoring is already a profile per
+  mode (`js/profiles.js`), so each needs: a profile (factors and curves, see "Other transport
+  modes" below), a base character drawing that uses the same layer names, and a mode switcher.
+  Suggested order: walking (simplest), then scooter, then motorbike.
+
 ## Factors in v0
 Feels-like cold and heat, wind gusts, rain chance and amount, snow, ice risk
 (near freezing after recent precipitation), and a dark flag for the ride home.
