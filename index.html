@@ -60,6 +60,25 @@
   .sit .score .l { font-weight:600; }
   .sit .what { font-size:13px; margin-top:2px; }
   .sit .tag { display:inline-block; margin-top:6px; }
+  /* Tap a picture to flip it to the numbers. Only transform animates. */
+  .flip { display:block; width:100%; padding:0; border:0; background:none; cursor:pointer; perspective:900px;
+          font:inherit; color:inherit; text-align:left; }
+  .face { display:block; backface-visibility:hidden; transition:transform .45s ease; }
+  .face.back { position:absolute; inset:0; transform:rotateY(180deg); overflow:auto; background:#fffdf8; color:#1d2330;
+               border-radius:14px; padding:8px; font-size:12px; }
+  .flip { position:relative; }
+  .windows > .sit.open { grid-column:1 / -1; }
+  .flip[aria-pressed="true"] .front { transform:rotateY(-180deg); }
+  .flip[aria-pressed="true"] .back { transform:rotateY(0); }
+  .hours { width:100%; border-collapse:collapse; font-size:12px; margin:0; }
+  .hours th { font-weight:600; color:#6b7280; text-align:right; padding:2px 3px; border:0; }
+  .hours td { text-align:right; padding:3px; border-bottom:1px solid #e3e6eb; vertical-align:top; }
+  .hours th:first-child, .hours td:first-child { text-align:left; }
+  .hours small { display:block; color:#6b7280; font-size:10px; }
+  .hours tr.worst td { background:#fde9b0; }
+  .arrow { display:inline-block; }
+  .sun, .hint { margin:6px 0 0; color:#6b7280; font-size:11px; }
+  @media (prefers-reduced-motion: reduce) { .face { transition:none; } }
   @media (max-width: 420px) { .windows { gap:6px; } .sit { padding:5px; } .sit .score .n { font-size:24px; } }
   .where { font-size:15px; }
   .search { display:flex; gap:8px; margin-top:8px; }
@@ -155,7 +174,7 @@ function saveCfg(cfg) {
 async function fetchForecast(cfg) {
   const url = "https://api.open-meteo.com/v1/forecast?" + new URLSearchParams({
     latitude: cfg.lat, longitude: cfg.lon,
-    hourly: "temperature_2m,apparent_temperature,precipitation_probability,precipitation,snowfall,wind_speed_10m,wind_gusts_10m,cloud_cover,is_day",
+    hourly: "temperature_2m,apparent_temperature,precipitation_probability,precipitation,snowfall,wind_speed_10m,wind_gusts_10m,wind_direction_10m,relative_humidity_2m,cloud_cover,is_day",
     daily: "sunrise,sunset",
     temperature_unit: "fahrenheit", wind_speed_unit: "mph", precipitation_unit: "inch",
     timezone: "auto", past_days: 1, forecast_days: 7,
@@ -181,12 +200,29 @@ function winHTML(name, w, start, end) {
   </div>`;
 }
 
-function tableHTML(w) {
-  if (!w) return "";
-  const n = (v, d = 0) => (v === null ? "–" : v.toFixed(d));
-  return `<table><tr><th>hour</th><th>feels</th><th>gust</th><th>rain%</th><th>in</th><th>score</th></tr>` +
-    w.hours.map(h => `<tr><td>${hh(h.hour)}</td><td>${n(h.feels)}</td><td>${n(h.gust)}</td>
-      <td>${n(h.pop)}</td><td>${n(h.precip, 2)}</td><td>${h.penalty}</td></tr>`).join("") + `</table>`;
+// The back of a picture: the real numbers for each hour of the ride, worst hour highlighted.
+const n = (v, d = 0) => (v === null || v === undefined ? "–" : v.toFixed(d));
+const clock = t => (t ? hh(+t.slice(11, 13)).replace(/(am|pm)$/, `:${t.slice(14, 16)}$1`) : "–");
+// Arrow pointing where the wind blows TO (it comes from windDir).
+const windArrow = deg => (deg === null ? "" :
+  `<span class="arrow" style="transform:rotate(${Math.round(deg + 180)}deg)" aria-hidden="true">↑</span>`);
+
+function detailsHTML(w, date) {
+  const { raw } = state;
+  const i = raw.daily?.time?.indexOf(date) ?? -1;
+  const sun = i >= 0 ? `Sunrise ${clock(raw.daily.sunrise[i])} · sunset ${clock(raw.daily.sunset[i])}` : "";
+  const rows = w.hours.map(h => `<tr class="${h.hour === w.worstHour ? "worst" : ""}">
+      <td>${hh(h.hour)}</td>
+      <td>${n(h.temp)}°<small>feels ${n(h.feels)}°</small><small>hum ${n(h.humidity)}%</small></td>
+      <td>${windArrow(h.windDir)} ${n(h.wind)}<small> gust ${n(h.gust)}</small></td>
+      <td>${n(h.pop)}%<small> ${n(h.precip, 2)} in${h.snow ? ` · snow ${n(h.snow, 1)}` : ""}</small></td>
+      <td><b>${h.penalty}</b></td>
+    </tr>`).join("");
+  return `<table class="hours">
+      <tr><th></th><th>°F</th><th>mph</th><th>rain</th><th>score</th></tr>${rows}
+    </table>
+    <p class="sun">${sun}</p>
+    <p class="hint">Worst hour highlighted. Tap to flip back.</p>`;
 }
 
 // ================= main view: the two situations that matter now, then the week =================
@@ -204,15 +240,17 @@ function situationHTML(sit, tabsByDate) {
   const reasons = w.reasons.length ? w.reasons.join(", ") : "nothing to complain about";
   const missing = w.missing.length ? ` (no data for: ${w.missing.join(", ")})` : "";
   return `<figure class="sit ${sit.done ? "done" : ""}">
-    ${cyclistSVG({ ...c, rider: cfg.rider, back: sit.ride === "home",
-                   label: `${RIDE_NAME[sit.ride]}: ${c.summary}. ${w.penalty}, ${w.band.label}.` })}
+    <button type="button" class="flip" aria-pressed="false" aria-label="${RIDE_NAME[sit.ride]}: show the numbers">
+      <span class="face front">${cyclistSVG({ ...c, rider: cfg.rider, back: sit.ride === "home",
+                   label: `${RIDE_NAME[sit.ride]}: ${c.summary}. ${w.penalty}, ${w.band.label}.` })}</span>
+      <span class="face back">${detailsHTML(w, sit.date)}</span>
+    </button>
     <figcaption>
       <div class="ride">${RIDE_NAME[sit.ride]}</div>
       <div class="when">${when}</div>
       <div class="score"><span class="n ${w.band.color}">${w.penalty}</span><span class="l">${w.band.label}</span></div>
       <div class="what"><b>${c.summary}</b>: ${reasons}${missing}</div>
       ${tab?.rough ? '<span class="tag">rough guess</span>' : ""}
-      <details><summary>hour by hour</summary>${tableHTML(w)}</details>
     </figcaption>
   </figure>`;
 }
@@ -254,6 +292,14 @@ function render() {
 }
 
 $("days").addEventListener("click", e => {
+  const flip = e.target.closest(".flip");
+  if (flip) {   // tap a picture: flip between drawing and numbers
+    const on = flip.getAttribute("aria-pressed") !== "true";
+    flip.setAttribute("aria-pressed", on);
+    flip.closest(".sit").classList.toggle("open", on);   // the numbers get the full width
+    flip.setAttribute("aria-label", flip.getAttribute("aria-label").replace(/show the (numbers|picture)$/, on ? "show the picture" : "show the numbers"));
+    return;
+  }
   const b = e.target.closest("[data-date]");
   if (!b || !state) return;
   state.picked = b.dataset.date || null;

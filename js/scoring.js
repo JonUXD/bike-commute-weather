@@ -58,6 +58,8 @@ export function buildHours(h, daily) {
     precip: val("precipitation", i),
     snow: val("snowfall", i),
     cloud: val("cloud_cover", i),     // % of sky covered
+    humidity: val("relative_humidity_2m", i),
+    windDir: val("wind_direction_10m", i),   // degrees the wind comes FROM (0 = north)
     day: sun ? hour * 60 >= sun[0] && hour * 60 <= sun[1] : h.is_day?.[i] === 1,
     };
   });
