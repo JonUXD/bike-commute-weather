@@ -147,6 +147,16 @@
   </footer>
 </main>
 
+<script>
+// Safety net: if the app code fails to start (for example right after an update, when the
+// browser mixes a new page with old cached code files), say so instead of loading forever.
+setTimeout(() => {
+  if (!window.appStarted) {
+    document.getElementById("status").innerHTML =
+      "The app did not start. Please reload: <b>Cmd+Shift+R</b> (Mac) or <b>Ctrl+Shift+R</b> (Windows), or pull down to refresh on a phone.";
+  }
+}, 6000);
+</script>
 <script type="module">
 // Scoring lives in js/scoring.js (engine) and js/profiles.js (factors, curves, labels).
 // What to show when: js/view.js. Place search: js/places.js.
@@ -158,6 +168,7 @@ import { conditionsFor } from "./js/conditions.js";
 import { cyclistSVG } from "./js/cyclist.js";
 import { MIN_SEARCH_CHARS, searchPlaces, toPlace, placeLabel, nameForCoords, esc } from "./js/places.js";
 
+window.appStarted = true;   // see the safety net above
 const PROFILE = BIKE;
 const DEFAULTS = { lat: 40.7128, lon: -74.0060, place: "New York, New York, United States",
                    amStart: 7, amEnd: 8, pmStart: 17, pmEnd: 20, rider: "woman" };
