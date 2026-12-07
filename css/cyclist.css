@@ -1,6 +1,7 @@
 /* Animations for the cyclist picture (js/cyclist.js). Only transform and opacity move. */
 
 svg.cyclist { display:block; width:100%; height:auto; }
+svg.cyclist.cy-back { transform: scaleX(-1); }   /* the ride back: cyclist rides the other way */
 
 /* Pencil "boil": three pre-drawn images of the picture, each with a different wobble, shown in
    turn about 5 times a second. They are plain images, so swapping them is cheap.
@@ -27,6 +28,9 @@ svg.cyclist { display:block; width:100%; height:auto; }
 .cy-d2 { animation-delay: -1.2s; }
 @keyframes cy-puff { 0% { transform:translate(0,0) scale(.4); opacity:0 } 20% { opacity:.8 }
                      100% { transform:translate(26px,-10px) scale(1.3); opacity:0 } }
+
+/* Small still pictures (the week): nothing moves. */
+svg.cy-still * { animation: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
   .cy-f1, .cy-f2, .cy-wind, .cy-flap, .cy-rain, .cy-snow, .cy-breath { animation: none; }

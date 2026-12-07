@@ -14,6 +14,12 @@ test("layers switch their drawing on and off", () => {
   assert.ok(!svg({}).includes("cy-night"));
 });
 
+test("still pictures have one frame; the ride back is mirrored", () => {
+  assert.equal((svg({ still: true }).match(/<image /g) || []).length, 1);
+  assert.match(svg({ still: true }), /class="cyclist cy-still"/);
+  assert.match(svg({ back: true }), /class="cyclist cy-back"/);
+});
+
 test("wind speed reaches the animation through a CSS variable", () => {
   assert.match(svg({ wind: 2.2 }), /--wind:2\.2/);
 });

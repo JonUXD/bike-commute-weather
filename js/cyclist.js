@@ -7,6 +7,8 @@
 //   face:   "smile" | "neutral" | "grimace"     wind: animation speed (1 = normal)
 //   color:  "green" | "yellow" | "red"          rider: "woman" | "man"
 //   label:  text for screen readers
+//   back:   true = the ride back (the picture is mirrored, so the cyclist rides the other way)
+//   still:  true = one frame, nothing moves (for small pictures, e.g. the week list)
 //
 // Speed: the pencil look comes from SVG filters, which are slow to redraw. So everything that
 // does not move (colour wash, bike, rider, night) is drawn ONCE into an image, in three slightly
@@ -226,10 +228,12 @@ export function frameSVG(o, seed = BOIL_SEEDS[0]) {
 const asImage = svg => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 
 export function cyclistSVG(o) {
-  const frames = BOIL_SEEDS.map((seed, i) =>
+  const seeds = o.still ? BOIL_SEEDS.slice(0, 1) : BOIL_SEEDS;
+  const frames = seeds.map((seed, i) =>
     `<image class="cy-boil cy-f${i}" width="320" height="320" href="${asImage(frameSVG(o, seed))}"/>`).join("");
   // The nested <svg> clips the moving bits to the picture's square.
-  return `<svg class="cyclist" viewBox="0 0 320 320" role="img" aria-label="${escAttr(o.label || "")}"
+  const cls = ["cyclist", o.back ? "cy-back" : "", o.still ? "cy-still" : ""].filter(Boolean).join(" ");
+  return `<svg class="${cls}" viewBox="0 0 320 320" role="img" aria-label="${escAttr(o.label || "")}"
       style="--wind:${o.wind || 1}">
     ${frames}
     <svg x="14" y="14" width="292" height="292" viewBox="14 14 292 292">${animatedLayers(o)}</svg>

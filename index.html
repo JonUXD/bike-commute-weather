@@ -52,6 +52,7 @@
   .sit { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:8px; margin:0; }
   .sit.done { opacity:.5; }
   .sit figcaption { padding:6px 4px 2px; }
+  .sit .ride { font-weight:700; font-size:15px; }
   .sit .when { font-size:12px; color:var(--muted); }
   .sit .score { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
   .sit .score .n { font-size:30px; font-weight:700; line-height:1.1; }
@@ -70,13 +71,16 @@
   .msg { color:var(--muted); font-size:13px; margin:6px 0 0; }
   .back { margin-bottom:10px; }
   .week-title { font-size:16px; margin:20px 0 6px; }
-  .week .day { width:100%; display:grid; grid-template-columns:minmax(0, 1fr) auto auto; gap:8px; align-items:center;
-               text-align:left; border-radius:0; border:0; border-bottom:1px solid var(--line); background:none; padding:8px 2px; }
-  .week .day.picked { font-weight:600; }
-  .chip { min-width:76px; border-radius:8px; padding:3px 8px; font-size:13px; text-align:center; color:#fff; }
-  .chip.green { background:var(--green); } .chip.yellow { background:var(--yellow); color:#1d2330; }
-  .chip.red { background:var(--red); } .chip.none { background:var(--line); color:var(--muted); }
-  .chip.done { opacity:.45; }
+  .week .day { padding:10px 0 12px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .week .day.picked .day-name { text-decoration:underline; }
+  .day-name { font-weight:600; margin-bottom:6px; }
+  .minis { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+  .mini { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:6px; }
+  .mini.done { opacity:.45; }
+  .mini-cap { font-size:13px; padding:4px 2px 0; }
+  .mini-cap .n { font-weight:700; font-size:18px; }
+  .mini-cap .n.green { color:var(--green); } .mini-cap .n.yellow { color:var(--yellow); } .mini-cap .n.red { color:var(--red); }
+  .mini-what { color:var(--muted); font-size:12px; }
 </style>
 </head>
 <body>
@@ -162,6 +166,7 @@ async function fetchForecast(cfg) {
 }
 
 const hh = h => (h % 12 || 12) + (h < 12 ? "am" : "pm");
+const RIDE_NAME = { in: "→ Going", home: "← Coming back" };
 const windowOf = (sit, cfg) => (sit.ride === "in" ? [cfg.amStart, cfg.amEnd] : [cfg.pmStart, cfg.pmEnd]);
 
 function winHTML(name, w, start, end) {
@@ -193,14 +198,16 @@ function situationHTML(sit, tabsByDate) {
   const [start, end] = windowOf(sit, cfg);
   const w = scoreWindow(scored, sit.date, start, end, PROFILE);
   const tab = tabsByDate[sit.date];
-  const when = `${tab ? tab.name : sit.date} · ride ${sit.ride} ${hh(start)}-${hh(end)}${sit.done ? " (done)" : ""}`;
+  const when = `${tab ? tab.name : sit.date} · ${hh(start)}-${hh(end)}${sit.done ? " (done)" : ""}`;
   if (!w) return `<div class="sit">${winHTML(when, w, start, end)}</div>`;
   const c = conditionsFor(w);
   const reasons = w.reasons.length ? w.reasons.join(", ") : "nothing to complain about";
   const missing = w.missing.length ? ` (no data for: ${w.missing.join(", ")})` : "";
   return `<figure class="sit ${sit.done ? "done" : ""}">
-    ${cyclistSVG({ ...c, rider: cfg.rider, label: `${c.summary}. ${w.penalty}, ${w.band.label}.` })}
+    ${cyclistSVG({ ...c, rider: cfg.rider, back: sit.ride === "home",
+                   label: `${RIDE_NAME[sit.ride]}: ${c.summary}. ${w.penalty}, ${w.band.label}.` })}
     <figcaption>
+      <div class="ride">${RIDE_NAME[sit.ride]}</div>
       <div class="when">${when}</div>
       <div class="score"><span class="n ${w.band.color}">${w.penalty}</span><span class="l">${w.band.label}</span></div>
       <div class="what"><b>${c.summary}</b>: ${reasons}${missing}</div>
@@ -210,13 +217,19 @@ function situationHTML(sit, tabsByDate) {
   </figure>`;
 }
 
-function chipHTML(sit) {
+// Small still picture for the week list.
+function miniHTML(sit) {
   const { scored, cfg } = state;
   const [start, end] = windowOf(sit, cfg);
   const w = scoreWindow(scored, sit.date, start, end, PROFILE);
-  const label = sit.ride === "in" ? "in" : "home";
-  if (!w) return `<span class="chip none">${label} –</span>`;
-  return `<span class="chip ${w.band.color} ${sit.done ? "done" : ""}" title="${w.band.label}">${label} ${w.penalty}</span>`;
+  if (!w) return `<div class="mini none"><div class="mini-cap">${RIDE_NAME[sit.ride]} –</div></div>`;
+  const c = conditionsFor(w);
+  return `<div class="mini ${sit.done ? "done" : ""}">
+    ${cyclistSVG({ ...c, rider: cfg.rider, still: true, back: sit.ride === "home",
+                   label: `${RIDE_NAME[sit.ride]}: ${c.summary}. ${w.penalty}, ${w.band.label}.` })}
+    <div class="mini-cap"><span class="n ${w.band.color}">${w.penalty}</span> ${RIDE_NAME[sit.ride]}
+      <div class="mini-what">${c.summary}</div></div>
+  </div>`;
 }
 
 function render() {
@@ -227,9 +240,11 @@ function render() {
   const sits = picked ? daySituations(picked, now, cfg) : defaultSituations(now, cfg);
   const week = tabs.map(t => {
     const [am, pm] = daySituations(t.date, now, cfg);
-    return `<button type="button" class="day ${t.date === picked ? "picked" : ""}" data-date="${t.date}">
-      <span>${t.name}${t.rough ? ' <span class="tag">rough guess</span>' : ""}</span>${chipHTML(am)}${chipHTML(pm)}
-    </button>`;
+    return `<div class="day ${t.date === picked ? "picked" : ""}" data-date="${t.date}" role="button" tabindex="0"
+        aria-label="Show ${t.name} big">
+      <div class="day-name">${t.name}${t.rough ? ' <span class="tag">rough guess</span>' : ""}</div>
+      <div class="minis">${miniHTML(am)}${miniHTML(pm)}</div>
+    </div>`;
   }).join("");
   $("days").innerHTML = `
     ${picked ? '<button type="button" class="back" data-date="">← Back to now</button>' : ""}
@@ -239,11 +254,14 @@ function render() {
 }
 
 $("days").addEventListener("click", e => {
-  const b = e.target.closest("button[data-date]");
+  const b = e.target.closest("[data-date]");
   if (!b || !state) return;
   state.picked = b.dataset.date || null;
   render();
   if (state.picked) window.scrollTo({ top: $("days").offsetTop - 8, behavior: "smooth" });
+});
+$("days").addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches(".day[data-date]")) { e.preventDefault(); e.target.click(); }
 });
 
 async function run() {
