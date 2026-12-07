@@ -3,284 +3,57 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sufferometer - cyclist situation sketches</title>
+<title>Sufferometer - cyclist gallery</title>
+<!-- Every situation the picture can show, drawn by the same js/cyclist.js the app uses.
+     Handy for polishing the drawing. Serve the project folder and open /sketches/cyclist-situations.html -->
+<link rel="stylesheet" href="../css/cyclist.css">
 <style>
   body { margin:0; padding:24px; background:#f1eee6; color:#222; font:15px/1.45 system-ui, sans-serif; }
-  main { max-width:760px; margin:0 auto; }
-  h1 { font-size:20px; margin:0 0 4px; }
-  .sub { color:#666; margin:0 0 14px; }
+  main { max-width:1000px; margin:0 auto; }
+  h1 { font-size:20px; margin:0 0 12px; }
   .toggle { display:inline-flex; border:1px solid #ccc; border-radius:99px; overflow:hidden; margin-bottom:18px; }
   .toggle button { border:0; background:#fffdf8; padding:6px 14px; font:inherit; cursor:pointer; }
   .toggle button[aria-pressed="true"] { background:#2b2b2b; color:#fffdf8; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:20px; }
-  figure { margin:0; background:#fffdf8; border-radius:16px; padding:10px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
-  svg.pic { display:block; width:100%; height:auto; }
-  figcaption { padding:8px 6px 4px; font-family:"Chalkboard SE", "Marker Felt", "Comic Sans MS", cursive; }
-  .when { font-size:13px; color:#555; }
-  .big { display:flex; align-items:baseline; gap:10px; }
-  .num { font-size:34px; font-weight:700; }
-  .lbl { font-size:18px; }
-  .why { font-size:14px; color:#333; }
-  .layers { font:12px system-ui, sans-serif; color:#777; margin-top:6px; }
-  .layers code { background:#eee; border-radius:4px; padding:1px 5px; margin-right:3px; }
-
-  /* Pencil "boil": three copies of the drawing, each with a different wobble, shown in turn
-     about 5 times a second. Only opacity is animated; the wobble filter itself never animates. */
-  .boil { animation: boil .6s steps(1) infinite; }
-  .boil.b { animation-delay: -.4s; }
-  .boil.c { animation-delay: -.2s; }
-  @keyframes boil { 0% { opacity:1 } 33.33% { opacity:0 } 100% { opacity:0 } }
-
-  /* Weather layers. Speed follows the --wind CSS variable set by the conditions. */
-  .wind-line { animation: gust calc(1.8s / var(--wind, 1)) linear infinite; }
-  @keyframes gust { 0% { transform:translateX(40px); opacity:0 } 25% { opacity:.85 } 100% { transform:translateX(-90px); opacity:0 } }
-  .flap { transform-box: fill-box; transform-origin: 100% 30%;
-          animation: flap calc(1s / var(--wind, 1)) ease-in-out infinite alternate; }
-  @keyframes flap { from { transform:rotate(-7deg) } to { transform:rotate(7deg) scaleX(1.06) } }
-  .rain { animation: fall .7s linear infinite; }
-  @keyframes fall { from { transform:translateY(0) } to { transform:translateY(320px) } }
-  .breath { transform-box: fill-box; transform-origin: 0 50%; animation: puff 2.4s ease-out infinite; }
-  .breath.d2 { animation-delay: -1.2s; }
-  @keyframes puff { 0% { transform:translate(0,0) scale(.4); opacity:0 } 20% { opacity:.8 }
-                    100% { transform:translate(26px,-10px) scale(1.3); opacity:0 } }
-  .beam { animation: flick 3s ease-in-out infinite alternate; }
-  @keyframes flick { from { opacity:.45 } to { opacity:.65 } }
-
-  @media (prefers-reduced-motion: reduce) {
-    .boil, .wind-line, .flap, .rain, .breath, .beam { animation: none; }
-    .boil.b, .boil.c { display: none; }
-  }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:16px; }
+  figure { margin:0; background:#fffdf8; border-radius:14px; padding:8px; }
+  figcaption { font-size:13px; padding:6px 4px 2px; }
+  code { font-size:11px; color:#777; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Cyclist situations (sketch)</h1>
-  <p class="sub">The same base cyclist in all four. Each picture just switches layers on (listed under it).
-    The numbers are this week's real New York forecast with your tuned thresholds.</p>
+  <h1>Cyclist gallery</h1>
   <div class="toggle" role="group" aria-label="Rider">
-    <button type="button" data-rider="man">Man</button>
     <button type="button" data-rider="woman">Woman</button>
+    <button type="button" data-rider="man">Man</button>
   </div>
   <div class="grid" id="grid"></div>
 </main>
+<script type="module">
+import { cyclistSVG, installDefs } from "../js/cyclist.js";
 
-<!-- Shared filters: pencil wobble (three seeds for the boil) and a rough edge for the colour wash. -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs id="defs">
-    <filter id="rough" filterUnits="userSpaceOnUse" x="0" y="0" width="320" height="320">
-      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="2" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="12" xChannelSelector="R" yChannelSelector="G"/>
-    </filter>
-    <clipPath id="card"><rect x="14" y="14" width="292" height="292" rx="18"/></clipPath>
-    <linearGradient id="beamGrad" x1="0" x2="1">
-      <stop offset="0" stop-color="#ffe680" stop-opacity=".9"/>
-      <stop offset="1" stop-color="#ffe680" stop-opacity="0"/>
-    </linearGradient>
-  </defs>
-</svg>
-
-<script>
-const INK = "#2b2b2b", PAPER = "#fffdf8", BLUE = "#4a78c2", SCARF = "#c8553d", HAIR = "#5a3b2a";
-const WASH = { green: "#bfe0b0", yellow: "#f5dc8c", red: "#f2b6a8" };
-const BOIL_SEEDS = [[3, 5], [11, 8], [21, 13]];   // one [wobble, grain] pair per frame
-
-// Pencil filters, one per boil frame: wobble the lines, then add a little grain.
-document.getElementById("defs").insertAdjacentHTML("beforeend", BOIL_SEEDS.map(([w, g], i) => `
-  <filter id="pencil${i}" filterUnits="userSpaceOnUse" x="0" y="0" width="320" height="320">
-    <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="${w}" result="n"/>
-    <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="d"/>
-    <feTurbulence type="fractalNoise" baseFrequency="0.9" seed="${g}" result="g"/>
-    <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 2.4 0.3" result="ga"/>
-    <feComposite in="d" in2="ga" operator="in"/>
-  </filter>`).join(""));
-
-// Outlined limb: thick ink stroke with a thinner paper stroke on top.
-const limb = (d, outer, inner, ink = INK) =>
-  `<path d="${d}" stroke="${ink}" stroke-width="${outer}"/><path d="${d}" stroke="${PAPER}" stroke-width="${inner}"/>`;
-const asterisk = (x, y, s = 5) =>
-  `<path d="M${x - s} ${y} h${2 * s} M${x - s * .6} ${y - s * .8} l${s * 1.2} ${s * 1.6} M${x + s * .6} ${y - s * .8} l${-s * 1.2} ${s * 1.6}"/>`;
-
-// Cartoon proportions: big head, small body. Hip at (140,168); the upper body leans around it.
-const HIP = [140, 168], LEAN_DEG = 10;
-// Where things attached to the upper body end up when leaning (precomputed rotation offsets).
-const LEAN_SHIFT = { scarf: [8, 4], hair: [14, 3] };
-
-// ---------- static drawing (gets the pencil filter) ----------
-function staticLayers(o) {
-  const L = o.layers, lean = L.includes("lean"), out = [];
-
-  // sky
-  if (L.includes("dark")) {
-    let hatch = "";
-    for (let x = -80; x < 340; x += 8) hatch += `M${x} 150 l74 -136 `;
-    out.push(`<path d="${hatch}" stroke="#3d4a66" stroke-width="1" opacity=".3"/>`);
-    out.push(`<path d="M58 38 a24 24 0 1 0 18 40 a19 19 0 1 1 -18 -40 Z" fill="#f6e7a6"/>`);
-    out.push(`<g stroke-width="1.4">${[[112,36],[250,30],[292,66],[36,128],[270,110]].map(([x,y]) => asterisk(x,y,3)).join("")}</g>`);
-  }
-  if (L.includes("sun")) {
-    out.push(`<circle cx="270" cy="66" r="16" fill="#f6c86b"/>`);
-    out.push(`<path d="${[...Array(10)].map((_, i) => {
-      const a = i * Math.PI / 5, c = Math.cos(a), s = Math.sin(a);
-      return `M${270 + 22 * c} ${66 + 22 * s} L${270 + 31 * c} ${66 + 31 * s}`;
-    }).join(" ")}" stroke-width="1.8"/>`);
-    out.push(`<path d="M42 70 q6 -6 12 0 q6 -6 12 0 M80 50 q4 -4 8 0 q4 -4 8 0" stroke-width="1.8"/>`);
-  }
-
-  // ground
-  out.push(`<path d="M20 280 C80 279 120 281 160 279 S260 280 300 279"/>`);
-  if (L.includes("puddle")) {
-    out.push(`<ellipse cx="222" cy="284" rx="48" ry="5" stroke="${BLUE}" fill="rgba(74,120,194,.25)"/>`);
-    out.push(`<path d="M184 276 l-8 -8 M191 274 l-4 -10 M254 274 l6 -9 M260 276 l9 -6" stroke="${BLUE}" stroke-width="1.8"/>`);
-  }
-
-  // far leg (behind the bike)
-  out.push(limb("M140 168 L176 197 L141 230", 9, 5, "#8a8a8a"));
-  out.push(`<path d="M132 232 l20 1 l-18 5 Z" fill="#8a8a8a" stroke="#8a8a8a"/>`);
-
-  // bike: simple commuter (mudguards, upright bars), few lines so it reads small
-  out.push(`<g stroke-width="3">
-    <circle cx="92" cy="242" r="38"/><circle cx="92" cy="242" r="3" fill="${INK}"/>
-    <circle cx="222" cy="242" r="38"/><circle cx="222" cy="242" r="3" fill="${INK}"/>
-    <path d="M49 234 A44 44 0 0 1 126 214 M188 214 A44 44 0 0 1 265 234"/>
-    <path d="M92 242 L150 244 L138 172 M92 242 L140 186 L200 180 M150 244 L203 196 M200 178 L204 198
-             M204 198 Q210 222 222 242 M200 178 L198 164 M198 164 C210 160 214 166 206 170"/>
-    <circle cx="150" cy="244" r="10"/>
-    <path d="M150 244 L139 232 M150 244 L161 256"/>
-  </g>`);
-  out.push(`<path d="M122 172 C130 166 144 166 152 172" stroke-width="5"/>`);                                    // saddle
-  out.push(`<rect x="46" y="226" width="8" height="6" rx="1.5" fill="${L.includes("dark") ? "#e04b3a" : PAPER}"/>`); // rear light
-  out.push(`<circle cx="208" cy="184" r="4.5" fill="${L.includes("dark") ? "#ffe680" : PAPER}"/>`);                 // front lamp
-
-  if (L.includes("frost")) {
-    out.push(`<g stroke="${BLUE}" stroke-width="1.6">${[[120,210],[176,186],[60,250],[244,226],[110,262],[34,270],[290,266]]
-      .map(([x, y]) => asterisk(x, y)).join("")}</g>`);
-  }
-
-  // near leg
-  out.push(limb("M144 166 L169 205 L161 252", 10, 5.5));
-  out.push(`<path d="M152 254 Q164 247 176 256 L153 259 Z" fill="${INK}"/>`);
-
-  // upper body: one group so it can lean into the wind around the hip
-  const woman = o.rider === "woman";
-  const eyes = {
-    smile:   `<circle cx="187" cy="88" r="3" fill="${INK}"/><circle cx="201" cy="87" r="3" fill="${INK}"/>`,
-    neutral: `<circle cx="187" cy="89" r="3" fill="${INK}"/><circle cx="201" cy="88" r="3" fill="${INK}"/>
-              <path d="M181 78 L191 81 M197 79 L207 77" stroke-width="2"/>`,
-    grimace: `<path d="M182 84 l7 4 l-7 4 M206 83 l-7 4 l7 4" stroke-width="2.2"/>`,
-  }[o.face];
-  const mouth = {
-    smile:   `<path d="M183 99 Q194 112 205 98" stroke-width="2.4"/><path d="M181 97 l3 3 M207 96 l-3 3" stroke-width="1.8"/>`,
-    neutral: `<path d="M186 103 q4 -3 8 0 t8 0" stroke-width="2"/>`,
-    grimace: `<path d="M184 98 h20 v8 h-20 Z" fill="${PAPER}" stroke-width="2"/><path d="M189 98 v8 M194 98 v8 M199 98 v8 M184 102 h20" stroke-width="1.2"/>`,
-  }[o.face];
-  const lashes = woman && o.face !== "grimace"
-    ? `<path d="M185 84 l-2 -3 M188 83 l0 -3 M199 83 l-1 -3 M202 83 l1 -3" stroke-width="1.4"/>` : "";
-  const nose = L.includes("redNose")
-    ? `<circle cx="210" cy="94" r="5" fill="#e07a6a"/>`
-    : `<path d="M207 91 q6 3 0 7" stroke-width="2"/>`;
-  const sideHair = woman
-    ? `<path d="M150 84 C150 96 154 104 160 108" stroke="${HAIR}" stroke-width="5"/><path d="M196 75 q8 4 14 0" stroke="${HAIR}" stroke-width="4"/>`
-    : `<path d="M151 76 l3 18" stroke="${HAIR}" stroke-width="5"/>`;
-  out.push(`<g transform="rotate(${lean ? LEAN_DEG : 0} ${HIP[0]} ${HIP[1]})">
-    <path d="M130 174 C126 146 140 124 158 116 L178 120 C180 142 172 160 162 174 Z" fill="${PAPER}"/>
-    <path d="M150 140 l12 -2" stroke-width="1.4"/>
-    <circle cx="180" cy="84" r="30" fill="${PAPER}"/>
-    ${sideHair}${eyes}${lashes}${nose}${mouth}
-    ${L.includes("redNose") ? `<circle cx="196" cy="99" r="4" fill="#e07a6a" opacity=".5" stroke="none"/>` : ""}
-    <path d="M147 72 C144 40 200 30 213 64 C214 70 211 73 206 73 Z" fill="${PAPER}" stroke-width="2.8"/>
-    <path d="M163 50 L168 60 M181 43 L182 54 M198 47 L196 57" stroke-width="1.8"/>
-    ${L.includes("scarf") ? `<path d="M152 110 C162 118 176 118 186 108 L188 117 C178 127 160 127 150 119 Z" fill="${SCARF}"/>` : ""}
-  </g>`);
-
-  // arm (outside the lean group so the hand stays on the bar)
-  const [sx, sy, ex, ey] = lean ? [173, 133, 184, 155] : [166, 128, 176, 152];
-  out.push(limb(`M${sx} ${sy} L${ex} ${ey} L206 169`, 9, 4.5));
-  out.push(L.includes("gloves")
-    ? `<circle cx="207" cy="169" r="6.5" fill="${INK}"/>`
-    : `<circle cx="207" cy="169" r="4.5" fill="${PAPER}"/>`);
-
-  return out.join("\n");
-}
-
-// ---------- animated layers (no filter, only transform + opacity move) ----------
-function animatedLayers(o) {
-  const L = o.layers, lean = L.includes("lean"), out = [];
-  const shift = k => (lean ? LEAN_SHIFT[k] : [0, 0]).join(" ");
-  if (o.rider === "woman") {   // ponytail out the back of the helmet, flaps faster with wind
-    out.push(`<g transform="translate(${shift("hair")})"><path class="flap"
-      d="M151 76 C136 72 124 80 112 92 C122 92 136 90 151 86 Z" fill="${HAIR}" stroke="${INK}" stroke-width="2"
-      stroke-linejoin="round"/></g>`);
-  }
-  if (L.includes("scarf")) {
-    out.push(`<g transform="translate(${shift("scarf")})"><path class="flap"
-      d="M154 112 C140 108 128 114 110 108 L106 118 C124 124 140 120 154 120 Z M126 113 L124 120 M138 112 L137 120"
-      fill="${SCARF}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/></g>`);
-  }
-  if (L.includes("wind")) {
-    const lines = [[236, 36], [262, 124], [226, 208], [280, 166], [58, 150], [96, 34]];
-    out.push(lines.map(([x, y], i) => `<g transform="translate(${x} ${y})"><path class="wind-line"
-      style="animation-delay:${-i * .3}s" d="M0 0 c10 -6 20 6 30 0 s20 -6 30 0" stroke="${INK}" stroke-width="2.2"
-      fill="none" stroke-linecap="round"/></g>`).join(""));
-  }
-  if (L.includes("breath")) {
-    const [dx, dy] = lean ? [14, 4] : [0, 0];
-    out.push(`<g transform="translate(${dx} ${dy})">` + ["", " d2"].map(c => `<ellipse class="breath${c}" cx="218" cy="102"
-      rx="8" ry="5" fill="rgba(74,120,194,.15)" stroke="${BLUE}" stroke-width="1.6"/>`).join("") + `</g>`);
-  }
-  if (L.includes("rain")) {
-    let d = "";
-    for (let i = 0; i < 46; i++) {
-      const x = (i * 53) % 340 - 10, y = (i * 97) % 320;
-      d += `M${x} ${y} l-4 12 M${x} ${y - 320} l-4 12 `;   // drawn twice, 320px apart, so the loop is seamless
-    }
-    out.push(`<path class="rain" d="${d}" stroke="${BLUE}" stroke-width="1.8" stroke-linecap="round"/>`);
-  }
-  return out.join("\n");
-}
-
-function picture(o) {
-  const s = staticLayers(o);
-  const beam = o.layers.includes("dark")
-    ? `<path class="beam" d="M212 184 L318 152 L318 236 Z" fill="url(#beamGrad)"/>` : "";
-  const frames = BOIL_SEEDS.map((_, i) => `<g class="boil ${"abc"[i]}" filter="url(#pencil${i})">${s}</g>`).join("");
-  return `<svg class="pic" viewBox="0 0 320 320" role="img" aria-label="${o.why}" style="--wind:${o.wind || 1}">
-    <rect width="320" height="320" rx="14" fill="${PAPER}"/>
-    <rect x="14" y="14" width="292" height="292" rx="18" fill="${WASH[o.color]}" opacity=".85" filter="url(#rough)"/>
-    <g clip-path="url(#card)">
-      ${beam}
-      <g fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${frames}</g>
-      ${animatedLayers(o)}
-    </g>
-  </svg>`;
-}
-
-const EXAMPLES = [
-  { when: "Tuesday · ride in 7-8am", score: 76, color: "red", label: "Absolutely not",
-    why: "Freezing: feels 23°F with your riding wind", face: "grimace",
-    layers: ["scarf", "gloves", "breath", "frost", "redNose"] },
-  { when: "Monday · ride in 7-8am", score: 42, color: "yellow", label: "Character building",
-    why: "Windy: gusts 25 mph, wind 12 mph", face: "neutral", wind: 1.4,
-    layers: ["wind", "lean", "scarf", "gloves"] },
-  { when: "Thursday · ride home 5-8pm", score: 85, color: "red", label: "Stay home, legend",
-    why: "Rain 0.05 in/h in the dark", face: "grimace",
-    layers: ["rain", "puddle", "dark"] },
-  { when: "Thursday · ride in 7-8am", score: 24, color: "green", label: "Pleasant, almost suspicious",
-    why: "Cool and calm: feels 36°F, sun coming up", face: "smile",
-    layers: ["gloves", "sun"] },
+const SITUATIONS = [
+  ["Nice", "green", "smile", 0.6, ["sun"]],
+  ["Cool", "green", "smile", 0.6, ["gloves", "sun"]],
+  ["Cold", "yellow", "neutral", 0.6, ["scarf", "gloves", "breath"]],
+  ["Freezing", "red", "grimace", 0.6, ["scarf", "gloves", "breath", "frost", "redNose"]],
+  ["Breezy", "green", "smile", 0.9, ["wind"]],
+  ["Windy", "yellow", "neutral", 1.4, ["wind", "lean", "scarf", "gloves"]],
+  ["Gale", "red", "grimace", 2.2, ["wind", "lean"]],
+  ["Rainy", "yellow", "neutral", 0.6, ["rain"]],
+  ["Heavy rain and dark", "red", "grimace", 0.6, ["rain", "puddle", "dark"]],
+  ["Snowy", "red", "grimace", 0.6, ["snow", "scarf", "gloves", "breath"]],
+  ["Cold, icy and dark", "red", "grimace", 0.6, ["ice", "dark", "scarf", "gloves", "breath"]],
+  ["Hot", "yellow", "neutral", 0.6, ["sun", "sweat"]],
+  ["Cool and dark", "green", "smile", 0.6, ["gloves", "dark"]],
 ];
 
+installDefs(document);
 function render(rider) {
   document.querySelectorAll("[data-rider]").forEach(b => b.setAttribute("aria-pressed", b.dataset.rider === rider));
-  document.getElementById("grid").innerHTML = EXAMPLES.map(o => `
-    <figure>
-      ${picture({ ...o, rider })}
-      <figcaption>
-        <div class="when">${o.when}</div>
-        <div class="big"><span class="num">${o.score}</span><span class="lbl">${o.label}</span></div>
-        <div class="why">${o.why}</div>
-        <div class="layers">layers: ${o.layers.map(l => `<code>${l}</code>`).join("")}</div>
-      </figcaption>
-    </figure>`).join("");
+  document.getElementById("grid").innerHTML = SITUATIONS.map(([label, color, face, wind, layers]) => `
+    <figure>${cyclistSVG({ label, color, face, wind, layers, rider })}
+      <figcaption>${label}<br><code>${layers.join(" ")}</code></figcaption></figure>`).join("");
 }
 document.querySelectorAll("[data-rider]").forEach(b => b.addEventListener("click", () => render(b.dataset.rider)));
 render(new URLSearchParams(location.search).get("rider") || "woman");

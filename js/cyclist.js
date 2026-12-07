@@ -1,0 +1,218 @@
+// The cyclist picture: a pencil-style SVG built from layers. Pure string building (no DOM),
+// so it is easy to test. Animations live in css/cyclist.css and only move transform and opacity.
+//
+// cyclistSVG({ layers, face, wind, color, rider, label })
+//   layers: names from conditions.js (scarf, gloves, breath, frost, redNose, wind, lean, rain,
+//           puddle, snow, ice, dark, sun, sweat)
+//   face:   "smile" | "neutral" | "grimace"     wind: animation speed (1 = normal)
+//   color:  "green" | "yellow" | "red"          rider: "woman" | "man"
+//   label:  text for screen readers
+// Call installDefs(document) once per page: it adds the shared filters the pictures use.
+
+const INK = "#2b2b2b", PAPER = "#fffdf8", BLUE = "#4a78c2", SCARF = "#c8553d", HAIR = "#5a3b2a";
+const WASH = { green: "#bfe0b0", yellow: "#f5dc8c", red: "#f2b6a8" };
+const BOIL_SEEDS = [[3, 5], [11, 8], [21, 13]];   // one [wobble, grain] pair per pencil frame
+
+// Shared <defs>: pencil wobble (one filter per boil frame), rough edge for the colour wash,
+// the card clip and the bike light beam. All ids start with "cy-".
+export const DEFS_SVG = `<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  ${BOIL_SEEDS.map(([w, g], i) => `
+  <filter id="cy-pencil${i}" filterUnits="userSpaceOnUse" x="0" y="0" width="320" height="320">
+    <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="${w}" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="d"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" seed="${g}" result="g"/>
+    <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 2.4 0.3" result="ga"/>
+    <feComposite in="d" in2="ga" operator="in"/>
+  </filter>`).join("")}
+  <filter id="cy-rough" filterUnits="userSpaceOnUse" x="0" y="0" width="320" height="320">
+    <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="2" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="12" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <clipPath id="cy-card"><rect x="14" y="14" width="292" height="292" rx="18"/></clipPath>
+  <linearGradient id="cy-beam" x1="0" x2="1">
+    <stop offset="0" stop-color="#ffe680" stop-opacity=".9"/>
+    <stop offset="1" stop-color="#ffe680" stop-opacity="0"/>
+  </linearGradient>
+</defs></svg>`;
+
+export function installDefs(doc) {
+  if (!doc.getElementById("cy-rough")) doc.body.insertAdjacentHTML("beforeend", DEFS_SVG);
+}
+
+// Outlined limb: thick ink stroke with a thinner paper stroke on top.
+const limb = (d, outer, inner, ink = INK) =>
+  `<path d="${d}" stroke="${ink}" stroke-width="${outer}"/><path d="${d}" stroke="${PAPER}" stroke-width="${inner}"/>`;
+const asterisk = (x, y, s = 5) =>
+  `<path d="M${x - s} ${y} h${2 * s} M${x - s * .6} ${y - s * .8} l${s * 1.2} ${s * 1.6} M${x + s * .6} ${y - s * .8} l${-s * 1.2} ${s * 1.6}"/>`;
+const escAttr = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+// Cartoon proportions: big head, small body. The upper body leans around the hip.
+const HIP = [140, 168], LEAN_DEG = 10;
+// Where things attached to the upper body end up when leaning (precomputed rotation offsets).
+const LEAN_SHIFT = { scarf: [8, 4], hair: [14, 3], breath: [14, 4] };
+
+// ---------- static drawing (gets the pencil filter) ----------
+function staticLayers(o) {
+  const L = new Set(o.layers), lean = L.has("lean"), woman = o.rider !== "man", out = [];
+
+  // sky
+  if (L.has("dark")) {
+    let hatch = "";
+    for (let x = -80; x < 340; x += 8) hatch += `M${x} 150 l74 -136 `;
+    out.push(`<path d="${hatch}" stroke="#3d4a66" stroke-width="1" opacity=".3"/>`);
+    out.push(`<path d="M58 38 a24 24 0 1 0 18 40 a19 19 0 1 1 -18 -40 Z" fill="#f6e7a6"/>`);
+    out.push(`<g stroke-width="1.4">${[[112,36],[250,30],[292,66],[36,128],[270,110]].map(([x,y]) => asterisk(x,y,3)).join("")}</g>`);
+  }
+  if (L.has("sun")) {
+    out.push(`<circle cx="270" cy="66" r="16" fill="#f6c86b"/>`);
+    out.push(`<path d="${[...Array(10)].map((_, i) => {
+      const a = i * Math.PI / 5, c = Math.cos(a), s = Math.sin(a);
+      return `M${(270 + 22 * c).toFixed(1)} ${(66 + 22 * s).toFixed(1)} L${(270 + 31 * c).toFixed(1)} ${(66 + 31 * s).toFixed(1)}`;
+    }).join(" ")}" stroke-width="1.8"/>`);
+    if (!L.has("sweat")) out.push(`<path d="M42 70 q6 -6 12 0 q6 -6 12 0 M80 50 q4 -4 8 0 q4 -4 8 0" stroke-width="1.8"/>`);
+  }
+
+  // ground
+  out.push(`<path d="M20 280 C80 279 120 281 160 279 S260 280 300 279"/>`);
+  if (L.has("puddle")) {
+    out.push(`<ellipse cx="222" cy="284" rx="48" ry="5" stroke="${BLUE}" fill="rgba(74,120,194,.25)"/>`);
+    out.push(`<path d="M184 276 l-8 -8 M191 274 l-4 -10 M254 274 l6 -9 M260 276 l9 -6" stroke="${BLUE}" stroke-width="1.8"/>`);
+  }
+  if (L.has("ice")) {   // a slippery patch under the wheels
+    out.push(`<path d="M40 283 C80 277 130 287 170 281 S250 277 290 283 C250 290 120 291 40 283 Z"
+      fill="#d9ecfb" stroke="${BLUE}" stroke-width="1.6"/>`);
+    out.push(`<path d="M70 268 l-14 0 M66 260 l-10 -3 M282 268 l12 0" stroke="${BLUE}" stroke-width="1.8"/>`);
+  }
+
+  // far leg (behind the bike)
+  out.push(limb("M140 168 L176 197 L141 230", 9, 5, "#8a8a8a"));
+  out.push(`<path d="M132 232 l20 1 l-18 5 Z" fill="#8a8a8a" stroke="#8a8a8a"/>`);
+
+  // bike: simple commuter (mudguards, upright bars), few lines so it reads small
+  out.push(`<g stroke-width="3">
+    <circle cx="92" cy="242" r="38"/><circle cx="92" cy="242" r="3" fill="${INK}"/>
+    <circle cx="222" cy="242" r="38"/><circle cx="222" cy="242" r="3" fill="${INK}"/>
+    <path d="M49 234 A44 44 0 0 1 126 214 M188 214 A44 44 0 0 1 265 234"/>
+    <path d="M92 242 L150 244 L138 172 M92 242 L140 186 L200 180 M150 244 L203 196 M200 178 L204 198
+             M204 198 Q210 222 222 242 M200 178 L198 164 M198 164 C210 160 214 166 206 170"/>
+    <circle cx="150" cy="244" r="10"/>
+    <path d="M150 244 L139 232 M150 244 L161 256"/>
+  </g>`);
+  out.push(`<path d="M122 172 C130 166 144 166 152 172" stroke-width="5"/>`);                                  // saddle
+  out.push(`<rect x="46" y="226" width="8" height="6" rx="1.5" fill="${L.has("dark") ? "#e04b3a" : PAPER}"/>`);  // rear light
+  out.push(`<circle cx="208" cy="184" r="4.5" fill="${L.has("dark") ? "#ffe680" : PAPER}"/>`);                  // front lamp
+
+  if (L.has("frost")) {
+    out.push(`<g stroke="${BLUE}" stroke-width="1.6">${[[120,210],[176,186],[60,250],[244,226],[110,262],[34,270],[290,266]]
+      .map(([x, y]) => asterisk(x, y)).join("")}</g>`);
+  }
+
+  // near leg
+  out.push(limb("M144 166 L169 205 L161 252", 10, 5.5));
+  out.push(`<path d="M152 254 Q164 247 176 256 L153 259 Z" fill="${INK}"/>`);
+
+  // upper body: one group so it can lean into the wind around the hip
+  const face = o.face || "neutral";
+  const eyes = {
+    smile:   `<circle cx="187" cy="88" r="3" fill="${INK}"/><circle cx="201" cy="87" r="3" fill="${INK}"/>`,
+    neutral: `<circle cx="187" cy="89" r="3" fill="${INK}"/><circle cx="201" cy="88" r="3" fill="${INK}"/>
+              <path d="M181 78 L191 81 M197 79 L207 77" stroke-width="2"/>`,
+    grimace: `<path d="M182 84 l7 4 l-7 4 M206 83 l-7 4 l7 4" stroke-width="2.2"/>`,
+  }[face];
+  const mouth = {
+    smile:   `<path d="M183 99 Q194 112 205 98" stroke-width="2.4"/><path d="M181 97 l3 3 M207 96 l-3 3" stroke-width="1.8"/>`,
+    neutral: `<path d="M186 103 q4 -3 8 0 t8 0" stroke-width="2"/>`,
+    grimace: `<path d="M184 98 h20 v8 h-20 Z" fill="${PAPER}" stroke-width="2"/><path d="M189 98 v8 M194 98 v8 M199 98 v8 M184 102 h20" stroke-width="1.2"/>`,
+  }[face];
+  const lashes = woman && face !== "grimace"
+    ? `<path d="M185 84 l-2 -3 M188 83 l0 -3 M199 83 l-1 -3 M202 83 l1 -3" stroke-width="1.4"/>` : "";
+  const nose = L.has("redNose")
+    ? `<circle cx="210" cy="94" r="5" fill="#e07a6a"/>`
+    : `<path d="M207 91 q6 3 0 7" stroke-width="2"/>`;
+  const cheek = L.has("redNose") || L.has("sweat") ? `<circle cx="196" cy="99" r="4.5" fill="#e07a6a" opacity=".5" stroke="none"/>` : "";
+  const sweat = L.has("sweat")
+    ? `<path d="M152 62 q-5 8 0 10 q5 -2 0 -10 Z M214 64 q-4 7 0 9 q4 -2 0 -9 Z M146 92 q-4 7 0 9 q4 -2 0 -9 Z" fill="#cfe3f7" stroke="${BLUE}" stroke-width="1.4"/>` : "";
+  const sideHair = woman
+    ? `<path d="M150 84 C150 96 154 104 160 108" stroke="${HAIR}" stroke-width="5"/><path d="M196 75 q8 4 14 0" stroke="${HAIR}" stroke-width="4"/>`
+    : `<path d="M151 76 l3 18" stroke="${HAIR}" stroke-width="5"/>`;
+  out.push(`<g transform="rotate(${lean ? LEAN_DEG : 0} ${HIP[0]} ${HIP[1]})">
+    <path d="M130 174 C126 146 140 124 158 116 L178 120 C180 142 172 160 162 174 Z" fill="${PAPER}"/>
+    <path d="M150 140 l12 -2" stroke-width="1.4"/>
+    <circle cx="180" cy="84" r="30" fill="${PAPER}"/>
+    ${sideHair}${eyes}${lashes}${nose}${mouth}${cheek}
+    <path d="M147 72 C144 40 200 30 213 64 C214 70 211 73 206 73 Z" fill="${PAPER}" stroke-width="2.8"/>
+    <path d="M163 50 L168 60 M181 43 L182 54 M198 47 L196 57" stroke-width="1.8"/>
+    ${sweat}
+    ${L.has("scarf") ? `<path d="M152 110 C162 118 176 118 186 108 L188 117 C178 127 160 127 150 119 Z" fill="${SCARF}"/>` : ""}
+  </g>`);
+
+  // arm (outside the lean group so the hand stays on the bar)
+  const [sx, sy, ex, ey] = lean ? [173, 133, 184, 155] : [166, 128, 176, 152];
+  out.push(limb(`M${sx} ${sy} L${ex} ${ey} L206 169`, 9, 4.5));
+  out.push(L.has("gloves")
+    ? `<circle cx="207" cy="169" r="6.5" fill="${INK}"/>`
+    : `<circle cx="207" cy="169" r="4.5" fill="${PAPER}"/>`);
+
+  return out.join("\n");
+}
+
+// ---------- animated layers (no filter, only transform + opacity move) ----------
+function animatedLayers(o) {
+  const L = new Set(o.layers), lean = L.has("lean"), out = [];
+  const shift = k => (lean ? LEAN_SHIFT[k] : [0, 0]).join(" ");
+  if (o.rider !== "man") {   // ponytail out the back of the helmet, flaps faster with wind
+    out.push(`<g transform="translate(${shift("hair")})"><path class="cy-flap"
+      d="M151 76 C136 72 124 80 112 92 C122 92 136 90 151 86 Z" fill="${HAIR}" stroke="${INK}" stroke-width="2"
+      stroke-linejoin="round"/></g>`);
+  }
+  if (L.has("scarf")) {
+    out.push(`<g transform="translate(${shift("scarf")})"><path class="cy-flap"
+      d="M154 112 C140 108 128 114 110 108 L106 118 C124 124 140 120 154 120 Z M126 113 L124 120 M138 112 L137 120"
+      fill="${SCARF}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/></g>`);
+  }
+  if (L.has("wind")) {
+    const lines = [[236, 36], [262, 124], [226, 208], [280, 166], [58, 150], [96, 34]];
+    out.push(lines.map(([x, y], i) => `<g transform="translate(${x} ${y})"><path class="cy-wind"
+      style="animation-delay:${(-i * .3).toFixed(1)}s" d="M0 0 c10 -6 20 6 30 0 s20 -6 30 0" stroke="${INK}"
+      stroke-width="2.2" fill="none" stroke-linecap="round"/></g>`).join(""));
+  }
+  if (L.has("breath")) {
+    out.push(`<g transform="translate(${shift("breath")})">` + ["", " cy-d2"].map(c => `<ellipse class="cy-breath${c}"
+      cx="218" cy="102" rx="8" ry="5" fill="rgba(74,120,194,.15)" stroke="${BLUE}" stroke-width="1.6"/>`).join("") + `</g>`);
+  }
+  if (L.has("rain")) {
+    let d = "";
+    for (let i = 0; i < 46; i++) {
+      const x = (i * 53) % 340 - 10, y = (i * 97) % 320;
+      d += `M${x} ${y} l-4 12 M${x} ${y - 320} l-4 12 `;   // drawn twice, 320px apart, so the loop is seamless
+    }
+    out.push(`<path class="cy-rain" d="${d}" stroke="${BLUE}" stroke-width="1.8" stroke-linecap="round"/>`);
+  }
+  if (L.has("snow")) {
+    let flakes = "";
+    for (let i = 0; i < 30; i++) {
+      const x = (i * 71) % 330, y = (i * 113) % 320, r = 2 + (i % 3) * .8;
+      for (const dy of [0, -320]) flakes += `<circle cx="${x}" cy="${y + dy}" r="${r.toFixed(1)}"/>`;
+    }
+    out.push(`<g class="cy-snow" fill="#fff" stroke="#7d8da8" stroke-width="1">${flakes}</g>`);
+  }
+  return out.join("\n");
+}
+
+export function cyclistSVG(o) {
+  const s = staticLayers(o);
+  const beam = o.layers.includes("dark")
+    ? `<path class="cy-beam" d="M212 184 L318 152 L318 236 Z" fill="url(#cy-beam)"/>` : "";
+  const frames = BOIL_SEEDS.map((_, i) =>
+    `<g class="cy-boil cy-f${i}" filter="url(#cy-pencil${i})">${s}</g>`).join("");
+  return `<svg class="cyclist" viewBox="0 0 320 320" role="img" aria-label="${escAttr(o.label || "")}"
+      style="--wind:${o.wind || 1}">
+    <rect width="320" height="320" rx="14" fill="${PAPER}"/>
+    <rect x="14" y="14" width="292" height="292" rx="18" fill="${WASH[o.color] || WASH.yellow}" opacity=".85" filter="url(#cy-rough)"/>
+    <g clip-path="url(#cy-card)">
+      ${beam}
+      <g fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${frames}</g>
+      ${animatedLayers(o)}
+    </g>
+  </svg>`;
+}

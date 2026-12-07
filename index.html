@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sufferometer - bike commute weather</title>
+<link rel="stylesheet" href="css/cyclist.css">
 <style>
   :root { --bg:#f6f7f9; --card:#fff; --text:#1d2330; --muted:#6b7280; --line:#e3e6eb;
           --green:#2e9e5b; --yellow:#e0a100; --red:#d64545; }
@@ -40,7 +41,7 @@
   th:first-child, td:first-child { text-align:left; }
   form { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
   form label { font-size:12px; color:var(--muted); display:flex; flex-direction:column; gap:2px; }
-  form input { padding:6px; border:1px solid var(--line); border-radius:6px;
+  form input, form select { padding:6px; border:1px solid var(--line); border-radius:6px;
                background:var(--bg); color:var(--text); font-size:14px; }
   button { padding:8px 12px; border-radius:8px; border:1px solid var(--line);
            background:var(--card); color:var(--text); font-size:14px; cursor:pointer; }
@@ -48,8 +49,17 @@
   a { color:inherit; }
   #status { color:var(--muted); }
   .windows { align-items:start; grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .sit { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:8px; margin:0; }
   .sit.done { opacity:.5; }
+  .sit figcaption { padding:6px 4px 2px; }
+  .sit .when { font-size:12px; color:var(--muted); }
+  .sit .score { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+  .sit .score .n { font-size:30px; font-weight:700; line-height:1.1; }
+  .sit .score .n.green { color:var(--green); } .sit .score .n.yellow { color:var(--yellow); } .sit .score .n.red { color:var(--red); }
+  .sit .score .l { font-weight:600; }
+  .sit .what { font-size:13px; margin-top:2px; }
   .sit .tag { display:inline-block; margin-top:6px; }
+  @media (max-width: 420px) { .windows { gap:6px; } .sit { padding:5px; } .sit .score .n { font-size:24px; } }
   .where { font-size:15px; }
   .search { display:flex; gap:8px; margin-top:8px; }
   .search input { flex:1; min-width:0; padding:8px 10px; border:1px solid var(--line); border-radius:8px;
@@ -90,6 +100,8 @@
         <label>Morning ride ends (hour) <input name="amEnd" type="number" min="0" max="23" required></label>
         <label>Evening ride starts (hour) <input name="pmStart" type="number" min="0" max="23" required></label>
         <label>Evening ride ends (hour) <input name="pmEnd" type="number" min="0" max="23" required></label>
+        <label>Rider <select name="rider"><option value="woman">Woman</option><option value="man">Man</option></select></label>
+        <span></span>
         <label>Latitude <input name="lat" type="number" step="any" required></label>
         <label>Longitude <input name="lon" type="number" step="any" required></label>
         <button type="submit">Save and refresh</button>
@@ -116,11 +128,13 @@
 import { scoreAll, scoreWindow } from "./js/scoring.js";
 import { BIKE } from "./js/profiles.js";
 import { localNow, defaultSituations, daySituations, dayTabs } from "./js/view.js";
+import { conditionsFor } from "./js/conditions.js";
+import { cyclistSVG, installDefs } from "./js/cyclist.js";
 import { MIN_SEARCH_CHARS, searchPlaces, toPlace, placeLabel, nameForCoords, esc } from "./js/places.js";
 
 const PROFILE = BIKE;
 const DEFAULTS = { lat: 40.7128, lon: -74.0060, place: "New York, New York, United States",
-                   amStart: 7, amEnd: 8, pmStart: 17, pmEnd: 20 };
+                   amStart: 7, amEnd: 8, pmStart: 17, pmEnd: 20, rider: "woman" };
 const FORM_KEYS = ["amStart", "amEnd", "pmStart", "pmEnd", "lat", "lon"];
 const $ = id => document.getElementById(id);
 
@@ -178,12 +192,21 @@ function situationHTML(sit, tabsByDate) {
   const [start, end] = windowOf(sit, cfg);
   const w = scoreWindow(scored, sit.date, start, end, PROFILE);
   const tab = tabsByDate[sit.date];
-  const name = `${tab ? tab.name : sit.date} · ride ${sit.ride}`;
-  return `<div class="sit ${sit.done ? "done" : ""}">
-    ${winHTML(name + (sit.done ? " (done)" : ""), w, start, end)}
-    ${tab?.rough ? '<span class="tag">rough guess</span>' : ""}
-    <details><summary>hour by hour</summary>${tableHTML(w)}</details>
-  </div>`;
+  const when = `${tab ? tab.name : sit.date} · ride ${sit.ride} ${hh(start)}-${hh(end)}${sit.done ? " (done)" : ""}`;
+  if (!w) return `<div class="sit">${winHTML(when, w, start, end)}</div>`;
+  const c = conditionsFor(w);
+  const reasons = w.reasons.length ? w.reasons.join(", ") : "nothing to complain about";
+  const missing = w.missing.length ? ` (no data for: ${w.missing.join(", ")})` : "";
+  return `<figure class="sit ${sit.done ? "done" : ""}">
+    ${cyclistSVG({ ...c, rider: cfg.rider, label: `${c.summary}. ${w.penalty}, ${w.band.label}.` })}
+    <figcaption>
+      <div class="when">${when}</div>
+      <div class="score"><span class="n ${w.band.color}">${w.penalty}</span><span class="l">${w.band.label}</span></div>
+      <div class="what"><b>${c.summary}</b>: ${reasons}${missing}</div>
+      ${tab?.rough ? '<span class="tag">rough guess</span>' : ""}
+      <details><summary>hour by hour</summary>${tableHTML(w)}</details>
+    </figcaption>
+  </figure>`;
 }
 
 function chipHTML(sit) {
@@ -226,6 +249,7 @@ async function run() {
   const cfg = loadCfg();
   $("placeName").textContent = cfg.place;
   for (const k of FORM_KEYS) $("form").elements[k].value = cfg[k];
+  $("form").elements.rider.value = cfg.rider;
   $("status").textContent = "Loading forecast...";
   try {
     const raw = await fetchForecast(cfg);
@@ -311,11 +335,13 @@ $("form").addEventListener("submit", e => {
   e.preventDefault();
   const old = loadCfg(), f = e.target.elements, cfg = { ...old };
   for (const k of FORM_KEYS) cfg[k] = Number(f[k].value);
+  cfg.rider = f.rider.value;
   if (cfg.lat !== old.lat || cfg.lon !== old.lon) cfg.place = `${cfg.lat}, ${cfg.lon}`;
   saveCfg(cfg);
   run();
 });
 
+installDefs(document);
 run();
 </script>
 </body>

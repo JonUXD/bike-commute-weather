@@ -1,0 +1,35 @@
+/* Animations for the cyclist picture (js/cyclist.js). Only transform and opacity move. */
+
+svg.cyclist { display:block; width:100%; height:auto; }
+
+/* Pencil "boil": three copies of the drawing, each with a different wobble, shown in turn
+   about 5 times a second. The wobble filter itself never animates. */
+.cy-boil { animation: cy-boil .6s steps(1) infinite; }
+.cy-f1 { animation-delay: -.4s; }
+.cy-f2 { animation-delay: -.2s; }
+@keyframes cy-boil { 0% { opacity:1 } 33.33% { opacity:0 } 100% { opacity:0 } }
+
+/* Weather. Speed follows the --wind CSS variable set from the forecast. */
+.cy-wind { animation: cy-gust calc(1.8s / var(--wind, 1)) linear infinite; }
+@keyframes cy-gust { 0% { transform:translateX(40px); opacity:0 } 25% { opacity:.85 } 100% { transform:translateX(-90px); opacity:0 } }
+
+.cy-flap { transform-box: fill-box; transform-origin: 100% 30%;
+           animation: cy-flap calc(1s / var(--wind, 1)) ease-in-out infinite alternate; }
+@keyframes cy-flap { from { transform:rotate(-7deg) } to { transform:rotate(7deg) scaleX(1.06) } }
+
+.cy-rain { animation: cy-fall .7s linear infinite; }
+.cy-snow { animation: cy-fall 6s linear infinite; }
+@keyframes cy-fall { from { transform:translateY(0) } to { transform:translateY(320px) } }
+
+.cy-breath { transform-box: fill-box; transform-origin: 0 50%; animation: cy-puff 2.4s ease-out infinite; }
+.cy-d2 { animation-delay: -1.2s; }
+@keyframes cy-puff { 0% { transform:translate(0,0) scale(.4); opacity:0 } 20% { opacity:.8 }
+                     100% { transform:translate(26px,-10px) scale(1.3); opacity:0 } }
+
+.cy-beam { animation: cy-flick 3s ease-in-out infinite alternate; }
+@keyframes cy-flick { from { opacity:.45 } to { opacity:.65 } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cy-boil, .cy-wind, .cy-flap, .cy-rain, .cy-snow, .cy-breath, .cy-beam { animation: none; }
+  .cy-f1, .cy-f2 { display: none; }
+}
