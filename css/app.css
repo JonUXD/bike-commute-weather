@@ -31,7 +31,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; padding: 18px 14px 40px; background: var(--paper); color: var(--ink);
        font: 19px/1.35 "Patrick Hand", "Chalkboard SE", "Comic Sans MS", system-ui, sans-serif; }
-main { max-width: 640px; margin: 0 auto; }
+main { max-width: 1120px; margin: 0 auto; }
 a { color: inherit; }
 button, input, select { font: inherit; color: inherit; }
 
@@ -48,6 +48,7 @@ h1::after { content: ""; display: block; height: 10px; margin-top: 4px;
   background: var(--sheet); border: 2px solid var(--ink); border-radius: var(--wobbly);
 }
 .box { padding: 12px 14px; margin-bottom: 14px; }
+.place { max-width: 760px; }
 button { padding: 6px 14px; cursor: pointer; box-shadow: 2px 3px 0 var(--ink); }
 button:active { transform: translate(2px, 3px); box-shadow: none; }
 button:focus-visible, .day:focus-visible, input:focus-visible { outline: 3px dashed var(--ink); outline-offset: 3px; }
@@ -120,7 +121,10 @@ form input, form select { padding: 5px 10px; border-radius: var(--wobbly2); }
 
 /* ---------- rest of the week ---------- */
 .week-title { font-size: 28px; font-weight: normal; margin: 28px 0 4px; }
-.day { padding: 12px 0 16px; border-bottom: 2px dashed var(--faint); cursor: pointer; }
+/* Days side by side on wide screens, one per row on a phone. */
+.week { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
+.day { padding: 10px 12px 14px; border: 2px dashed var(--faint); border-radius: var(--wobbly2); cursor: pointer; }
+.day:hover { border-color: var(--pencil); }
 .day.picked .day-name { text-decoration: underline wavy; }
 .day-name { font-size: 22px; margin-bottom: 8px; }
 .minis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -136,8 +140,21 @@ form input, form select { padding: 5px 10px; border-radius: var(--wobbly2); }
 
 footer { color: var(--pencil); font-size: 15px; margin-top: 28px; }
 
+/* Wide screens: caption next to the picture, so the pair fills the width without getting tall. */
+@media (min-width: 960px) {
+  .sit { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: center; }
+  .sit figcaption { padding: 4px 8px 4px 0; }
+  .ride { font-size: 28px; }
+  .when { font-size: 18px; }
+  .score .n { font-size: 52px; }
+  .score .l { font-size: 24px; }
+  .what { font-size: 18px; }
+}
+
 @media (max-width: 420px) {
   body { font-size: 18px; }
+  .week { gap: 12px; }
+  .day { padding: 8px 6px 12px; }
   .windows, .minis { gap: 8px; }
   .sit { padding: 5px; }
   .score .n { font-size: 32px; }

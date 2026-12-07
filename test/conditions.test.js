@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { conditionsFor } from "../js/conditions.js";
+import { conditionsFor, windDrawing } from "../js/conditions.js";
 
 // A minimal scored window: only what conditionsFor reads.
 const NICE = { feels: 65, rideFeels: 65, wind: 4, gust: 6, precip: 0, snow: 0, f: { ice: 0 } };
@@ -68,4 +68,15 @@ test("missing values do not crash or invent weather", () => {
 test("a high chance of rain with none forecast says 'maybe rain'", () => {
   const c = conditionsFor(win([{ pop: 80 }], { color: "yellow" }));
   assert.equal(c.summary, "Maybe rain");
+});
+
+test("wind drawing follows the numbers", () => {
+  const calm = windDrawing(3, 6), breezy = windDrawing(12, 18), gale = windDrawing(28, 45);
+  assert.equal(calm.lines, 0);
+  assert.equal(calm.lean, 0);
+  assert.ok(breezy.speed > calm.speed && gale.speed > breezy.speed);
+  assert.ok(gale.lean > breezy.lean && gale.lean <= 14);
+  assert.ok(gale.lines > breezy.lines && gale.lines <= 9);
+  assert.equal(windDrawing(10, 30).gusty, true);    // gusts far above the steady wind
+  assert.equal(windDrawing(20, 26).gusty, false);   // strong but steady
 });

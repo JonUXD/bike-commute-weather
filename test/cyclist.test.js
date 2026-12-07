@@ -14,10 +14,19 @@ test("layers switch their drawing on and off", () => {
   assert.ok(!svg({}).includes("cy-night"));
 });
 
-test("still pictures have one frame; the ride back is mirrored", () => {
-  assert.equal((svg({ still: true }).match(/<image /g) || []).length, 1);
-  assert.match(svg({ still: true }), /class="cyclist cy-still"/);
+test("lite pictures have one frame but the weather still moves; the ride back is mirrored", () => {
+  const lite = svg({ lite: true, layers: ["wind"] });
+  assert.equal((lite.match(/<image /g) || []).length, 1);
+  assert.ok(lite.includes("cy-wind"));
   assert.match(svg({ back: true }), /class="cyclist cy-back"/);
+});
+
+test("wind is drawn from the numbers: lines and gust bursts", () => {
+  const count = o => (svg({ layers: ["wind"], ...o }).match(/class="cy-wind"/g) || []).length;
+  assert.equal(count({ windLines: 2 }), 2);
+  assert.equal(count({ windLines: 9 }), 9);
+  assert.ok(svg({ layers: ["wind"], gusty: true }).includes("cy-gustline"));
+  assert.ok(!svg({ layers: ["wind"], gusty: false }).includes("cy-gustline"));
 });
 
 test("wind speed reaches the animation through a CSS variable", () => {

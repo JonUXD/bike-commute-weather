@@ -8,7 +8,11 @@
 //   color:  "green" | "yellow" | "red"          rider: "woman" | "man"
 //   label:  text for screen readers
 //   back:   true = the ride back (the picture is mirrored, so the cyclist rides the other way)
-//   still:  true = one frame, nothing moves (for small pictures, e.g. the week list)
+//   lean:   degrees the rider leans into the wind (default: 10 if the "lean" layer is on, else 0)
+//   windLines: how many wind lines (default 6 if the "wind" layer is on)
+//   gusty:  true = extra quick gust bursts
+//   lite:   true = no pencil flicker (one frame instead of three); the weather still moves.
+//           For the small week pictures.
 //
 // Speed: the pencil look comes from SVG filters, which are slow to redraw. So everything that
 // does not move (colour wash, bike, rider, night) is drawn ONCE into an image, in three slightly
@@ -31,13 +35,18 @@ const asterisk = (x, y, s = 5) =>
 const escAttr = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 // Cartoon proportions: big head, small body. The upper body leans around the hip.
-const HIP = [140, 168], LEAN_DEG = 10;
-// Where things attached to the upper body end up when leaning (precomputed rotation offsets).
-const LEAN_SHIFT = { scarf: [8, 4], hair: [14, 3], breath: [14, 4] };
+const HIP = [140, 168];
+// Where things attached to the upper body end up at a 10° lean (rotation offsets); other
+// angles scale these, which is close enough for the small angles used.
+const LEAN_SHIFT_10 = { scarf: [8, 4], hair: [14, 3], breath: [14, 4] };
+const leanOf = o => o.lean ?? (o.layers.includes("lean") ? 10 : 0);
+const leanShift = (o, k) => LEAN_SHIFT_10[k].map(v => +(v * leanOf(o) / 10).toFixed(1));
+// Where wind lines can go; the first n are used.
+const WIND_SPOTS = [[236, 36], [262, 124], [226, 208], [280, 166], [58, 150], [96, 34], [150, 20], [30, 210], [270, 250]];
 
 // ---------- static drawing (gets the pencil filter) ----------
 function staticLayers(o) {
-  const L = new Set(o.layers), lean = L.has("lean"), woman = o.rider !== "man", out = [];
+  const L = new Set(o.layers), lean = leanOf(o), woman = o.rider !== "man", out = [];
 
   // sky
   if (L.has("sun")) {
@@ -113,7 +122,7 @@ function staticLayers(o) {
   const sideHair = woman
     ? `<path d="M150 84 C150 96 154 104 160 108" stroke="${HAIR}" stroke-width="5"/><path d="M196 75 q8 4 14 0" stroke="${HAIR}" stroke-width="4"/>`
     : `<path d="M151 76 l3 18" stroke="${HAIR}" stroke-width="5"/>`;
-  out.push(`<g transform="rotate(${lean ? LEAN_DEG : 0} ${HIP[0]} ${HIP[1]})">
+  out.push(`<g transform="rotate(${lean} ${HIP[0]} ${HIP[1]})">
     <path d="M130 174 C126 146 140 124 158 116 L178 120 C180 142 172 160 162 174 Z" fill="${PAPER}"/>
     <path d="M150 140 l12 -2" stroke-width="1.4"/>
     <circle cx="180" cy="84" r="30" fill="${PAPER}"/>
@@ -125,7 +134,9 @@ function staticLayers(o) {
   </g>`);
 
   // arm (outside the lean group so the hand stays on the bar)
-  const [sx, sy, ex, ey] = lean ? [173, 133, 184, 155] : [166, 128, 176, 152];
+  // shoulder and elbow move from upright (0°) towards their 10° lean positions
+  const t = lean / 10, mix = (a, b) => +(a + (b - a) * t).toFixed(1);
+  const [sx, sy, ex, ey] = [mix(166, 173), mix(128, 133), mix(176, 184), mix(152, 155)];
   out.push(limb(`M${sx} ${sy} L${ex} ${ey} L206 169`, 9, 4.5));
   out.push(L.has("gloves")
     ? `<circle cx="207" cy="169" r="6.5" fill="${INK}"/>`
@@ -136,8 +147,8 @@ function staticLayers(o) {
 
 // ---------- animated layers (no filter, only transform + opacity move) ----------
 function animatedLayers(o) {
-  const L = new Set(o.layers), lean = L.has("lean"), out = [];
-  const shift = k => (lean ? LEAN_SHIFT[k] : [0, 0]).join(" ");
+  const L = new Set(o.layers), out = [];
+  const shift = k => leanShift(o, k).join(" ");
   // These sit on top of the night tint, so at night they get pre-darkened colours to match.
   const dark = L.has("dark"), hair = dark ? "#3a2e35" : HAIR, scarf = dark ? "#6e3a3f" : SCARF;
   if (o.rider !== "man") {   // ponytail out the back of the helmet, flaps faster with wind
@@ -151,10 +162,15 @@ function animatedLayers(o) {
       fill="${scarf}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/></g>`);
   }
   if (L.has("wind")) {
-    const lines = [[236, 36], [262, 124], [226, 208], [280, 166], [58, 150], [96, 34]];
+    const lines = WIND_SPOTS.slice(0, o.windLines ?? 6);
     out.push(lines.map(([x, y], i) => `<g transform="translate(${x} ${y})"><path class="cy-wind"
       style="animation-delay:${(-i * .3).toFixed(1)}s" d="M0 0 c10 -6 20 6 30 0 s20 -6 30 0" stroke="${INK}"
       stroke-width="2.2" fill="none" stroke-linecap="round"/></g>`).join(""));
+  }
+  if (L.has("wind") && o.gusty) {   // gusts: a few thick, quick strokes that come and go
+    out.push([[250, 80], [214, 150], [272, 196]].map(([x, y], i) => `<g transform="translate(${x} ${y})"><path
+      class="cy-gustline" style="animation-delay:${(-i * .45).toFixed(2)}s" d="M0 0 c14 -8 28 8 42 0 s28 -8 42 0"
+      stroke="${INK}" stroke-width="3.2" fill="none" stroke-linecap="round"/></g>`).join(""));
   }
   if (L.has("breath")) {
     out.push(`<g transform="translate(${shift("breath")})">` + ["", " cy-d2"].map(c => `<ellipse class="cy-breath${c}"
@@ -229,11 +245,11 @@ export function frameSVG(o, seed = BOIL_SEEDS[0]) {
 const asImage = svg => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 
 export function cyclistSVG(o) {
-  const seeds = o.still ? BOIL_SEEDS.slice(0, 1) : BOIL_SEEDS;
+  const seeds = o.lite ? BOIL_SEEDS.slice(0, 1) : BOIL_SEEDS;
   const frames = seeds.map((seed, i) =>
     `<image class="cy-boil cy-f${i}" width="320" height="320" href="${asImage(frameSVG(o, seed))}"/>`).join("");
   // The nested <svg> clips the moving bits to the picture's square.
-  const cls = ["cyclist", o.back ? "cy-back" : "", o.still ? "cy-still" : ""].filter(Boolean).join(" ");
+  const cls = ["cyclist", o.back ? "cy-back" : ""].filter(Boolean).join(" ");
   return `<svg class="${cls}" viewBox="0 0 320 320" role="img" aria-label="${escAttr(o.label || "")}"
       style="--wind:${o.wind || 1}">
     ${frames}

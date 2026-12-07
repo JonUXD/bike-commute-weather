@@ -16,12 +16,14 @@ export const BUCKETS = {
     { upTo: 87,  name: "warm",     layers: ["sun"] },
     { upTo: 999, name: "hot",      layers: ["sun", "sweat"] },
   ],
-  // by the stronger of the steady wind and gusts / 1.5 (gusts run about 1.5x the steady wind)
+  // by the stronger of the steady wind and gusts / 1.5 (gusts run about 1.5x the steady wind).
+  // These only name the wind and switch the layers on; how hard it blows in the picture
+  // follows the actual numbers (see windDrawing below).
   wind: [
-    { upTo: 8,   name: "calm",   layers: [],               speed: 0.6 },
-    { upTo: 15,  name: "breezy", layers: ["wind"],         speed: 0.9 },
-    { upTo: 22,  name: "windy",  layers: ["wind", "lean"], speed: 1.4 },
-    { upTo: 999, name: "gale",   layers: ["wind", "lean"], speed: 2.2 },
+    { upTo: 8,   name: "calm",   layers: [] },
+    { upTo: 15,  name: "breezy", layers: ["wind"] },
+    { upTo: 22,  name: "windy",  layers: ["wind", "lean"] },
+    { upTo: 999, name: "gale",   layers: ["wind", "lean"] },
   ],
   // by the wettest hour
   rain: [
@@ -36,6 +38,21 @@ export const BUCKETS = {
 
 const FACE = { green: "smile", yellow: "neutral", red: "grimace" };
 
+// How the wind looks, straight from the numbers (mph):
+//   speed: animation speed (1 = normal), from about 0.5 when calm to 3 in a gale
+//   lean:  degrees the rider leans into it, from 0 below 10 mph to 14 in a gale
+//   lines: how many wind lines, 0 when nearly calm, up to 9
+//   gusty: gusts well above the steady wind, drawn as extra quick bursts
+export function windDrawing(steady, gust) {
+  const blow = Math.max(steady || 0, (gust || 0) / 1.5);
+  return {
+    speed: +Math.min(3, 0.5 + blow / 12).toFixed(2),
+    lean: +Math.min(14, Math.max(0, (blow - 10) * 0.9)).toFixed(1),
+    lines: blow < 6 ? 0 : Math.min(9, Math.round(blow / 3)),
+    gusty: (gust || 0) >= 15 && (gust || 0) >= 1.4 * (steady || 0),
+  };
+}
+
 const pick = (list, v) => list.find(b => v <= b.upTo);
 const most = (hours, f) => Math.max(...hours.map(f).filter(v => v !== null && Number.isFinite(v)));
 const least = (hours, f) => Math.min(...hours.map(f).filter(v => v !== null && Number.isFinite(v)));
@@ -44,6 +61,8 @@ export function conditionsFor(w, buckets = BUCKETS) {
   const hrs = w.hours;
   const coldest = least(hrs, h => h.rideFeels ?? h.feels);
   const blowiest = most(hrs, h => Math.max(h.wind ?? 0, (h.gust ?? 0) / 1.5));
+  const steadiest = most(hrs, h => h.wind ?? 0), gustiest = most(hrs, h => h.gust ?? 0);
+  const wd = windDrawing(Number.isFinite(steadiest) ? steadiest : 0, Number.isFinite(gustiest) ? gustiest : 0);
   const wettest = most(hrs, h => h.precip ?? 0);
   const snowiest = most(hrs, h => h.snow ?? 0);
   const icy = hrs.some(h => (h.f?.ice ?? 0) >= buckets.iceFrom);
@@ -75,7 +94,10 @@ export function conditionsFor(w, buckets = BUCKETS) {
   return {
     layers: [...layers],
     face: FACE[w.band.color],
-    wind: wind.speed,
+    wind: wd.speed,        // animation speed
+    lean: wd.lean,         // degrees
+    windLines: wd.lines,
+    gusty: wd.gusty,
     color: w.band.color,
     summary: summary[0].toUpperCase() + summary.slice(1),
   };

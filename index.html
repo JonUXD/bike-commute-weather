@@ -182,7 +182,7 @@ function situationHTML(sit, tabsByDate) {
   </figure>`;
 }
 
-// Small still picture for the week list.
+// Small picture for the week list (no pencil flicker, but the weather moves).
 function miniHTML(sit) {
   const { scored, cfg } = state;
   const [start, end] = windowOf(sit, cfg);
@@ -190,7 +190,7 @@ function miniHTML(sit) {
   if (!w) return `<div class="mini none"><div class="mini-cap">${RIDE_NAME[sit.ride]} –</div></div>`;
   const c = conditionsFor(w);
   return `<div class="mini ${sit.done ? "done" : ""}">
-    ${cyclistSVG({ ...c, rider: cfg.rider, still: true, back: sit.ride === "home",
+    ${cyclistSVG({ ...c, rider: cfg.rider, lite: true, back: sit.ride === "home",
                    label: `${RIDE_NAME[sit.ride]}: ${c.summary}. ${w.penalty}, ${w.band.label}.` })}
     <div class="mini-cap"><span class="n hl ${w.band.color}">${w.penalty}</span> ${RIDE_NAME[sit.ride]}
       <div class="mini-what">${c.summary}</div></div>

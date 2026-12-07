@@ -39,8 +39,8 @@
     <div class="toggle" role="group" aria-label="Rider">
       <button type="button" data-rider="woman">Woman</button><button type="button" data-rider="man">Man</button>
     </div>
-    <div class="toggle" role="group" aria-label="Motion">
-      <button type="button" data-anim="0">Still</button><button type="button" data-anim="1">Animated</button>
+    <div class="toggle" role="group" aria-label="Pencil flicker">
+      <button type="button" data-anim="0">No flicker</button><button type="button" data-anim="1">Pencil flicker</button>
     </div>
   </div>
   <div id="out"></div>
@@ -133,7 +133,7 @@ function card([name, weather, before, when = "am"], rider, animate) {
   const c = conditionsFor(w);
   const reasons = w.reasons.length ? w.reasons.join(", ") : "nothing to complain about";
   return `<figure>
-    ${cyclistSVG({ ...c, rider, still: !animate, back: when === "pm", label: `${name}: ${c.summary}` })}
+    ${cyclistSVG({ ...c, rider, lite: !animate, back: when === "pm", label: `${name}: ${c.summary}` })}
     <figcaption>
       <div class="name">${name}${when === "pm" ? " (5-8pm)" : ""}</div>
       <div class="score"><span class="n ${w.band.color}">${w.penalty}</span><span>${w.band.label}</span></div>
