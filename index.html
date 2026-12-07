@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sufferometer - bike commute weather</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#1d2330; --muted:#6b7280; --line:#e3e6eb;
+          --green:#2e9e5b; --yellow:#e0a100; --red:#d64545; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#12151b; --card:#1b2029; --text:#e8ebf0; --muted:#98a1b0; --line:#2a3140; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:16px; background:var(--bg); color:var(--text);
+         font:16px/1.4 system-ui, -apple-system, sans-serif; }
+  main { max-width:640px; margin:0 auto; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 16px; font-size:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px;
+          padding:12px 14px; margin-bottom:12px; }
+  .card.hero { border-width:2px; }
+  .card.guess { opacity:.7; }
+  .card h2 { font-size:16px; margin:0 0 8px; display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; }
+  .card h2 small { color:var(--muted); font-weight:normal; }
+  .tag { font-size:11px; border:1px solid var(--line); border-radius:99px; padding:1px 8px; color:var(--muted); }
+  .windows { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .win { border-radius:10px; padding:10px; color:#fff; }
+  .win.green { background:var(--green); }
+  .win.yellow { background:var(--yellow); color:#1d2330; }
+  .win.red { background:var(--red); }
+  .win.none { background:var(--line); color:var(--muted); }
+  .lbl { font-size:12px; opacity:.9; }
+  .num { font-size:30px; font-weight:700; line-height:1.1; }
+  .name { font-weight:600; font-size:14px; }
+  .why { font-size:12px; opacity:.95; margin-top:4px; }
+  details { margin-top:8px; font-size:13px; }
+  summary { cursor:pointer; color:var(--muted); }
+  table { width:100%; border-collapse:collapse; margin-top:6px; font-size:12px; }
+  th, td { text-align:right; padding:2px 4px; border-bottom:1px solid var(--line); }
+  th:first-child, td:first-child { text-align:left; }
+  form { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+  form label { font-size:12px; color:var(--muted); display:flex; flex-direction:column; gap:2px; }
+  form input { padding:6px; border:1px solid var(--line); border-radius:6px;
+               background:var(--bg); color:var(--text); font-size:14px; }
+  button { padding:8px 12px; border-radius:8px; border:1px solid var(--line);
+           background:var(--card); color:var(--text); font-size:14px; cursor:pointer; }
+  footer { color:var(--muted); font-size:12px; margin-top:16px; }
+  a { color:inherit; }
+  #status { color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Sufferometer</h1>
+  <p class="sub">0 = butter smooth, 100 = stay home. Each commute window is judged by its <b>worst hour</b>.</p>
+
+  <div class="card">
+    <details id="settings">
+      <summary>Settings (your commute windows and location)</summary>
+      <form id="form">
+        <label>Latitude <input name="lat" type="number" step="any" required></label>
+        <label>Longitude <input name="lon" type="number" step="any" required></label>
+        <label>Morning ride starts (hour, 0-23) <input name="amStart" type="number" min="0" max="23" required></label>
+        <label>Morning ride ends (hour) <input name="amEnd" type="number" min="0" max="23" required></label>
+        <label>Evening ride starts (hour) <input name="pmStart" type="number" min="0" max="23" required></label>
+        <label>Evening ride ends (hour) <input name="pmEnd" type="number" min="0" max="23" required></label>
+        <button type="button" id="geo">Use my location</button>
+        <button type="submit">Save and refresh</button>
+      </form>
+    </details>
+  </div>
+
+  <p id="status">Loading forecast...</p>
+  <div id="days"></div>
+
+  <footer>
+    Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0).
+    Forecasts are guesses, and this is a vibe check, not a safety guarantee.
+  </footer>
+</main>
+
+<script>
+// ================= pure logic (no DOM) =================
+// Everything you will want to tweak is up here.
+
+const DEFAULTS = { lat: 40.7128, lon: -74.0060, amStart: 7, amEnd: 8, pmStart: 17, pmEnd: 20 };
+
+// Sufferometer bands: [upper bound (exclusive), label]. Rename to taste.
+const LABELS = [
+  [15,  "Butter smooth"],
+  [30,  "Pleasant, almost suspicious"],
+  [45,  "Character building"],
+  [60,  "Questionable life choices"],
+  [80,  "Absolutely not"],
+  [101, "Stay home, legend"],
+];
+const GREEN_BELOW = 30;   // below this = green
+const YELLOW_BELOW = 60;  // below this = yellow, else red
+
+// Piecewise-linear lookup: pts = [[x, penalty], ...] with x ascending, clamped at both ends.
+function ramp(x, pts) {
+  if (x <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+    if (x <= x1) return y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+  }
+  return pts[pts.length - 1][1];
+}
+
+// Penalty curves (0 = no problem, 100 = no way). Units: F, mph, inches.
+const COLD_CURVE = [[5,100],[15,90],[25,65],[32,40],[40,15],[50,0]];  // by feels-like temp
+const HEAT_CURVE = [[85,0],[95,50],[102,100]];                         // by feels-like temp
+const WIND_CURVE = [[15,0],[25,35],[35,75],[45,100]];                  // by GUST speed
+
+// Turn Open-Meteo's column arrays into one object per hour.
+function buildHours(h) {
+  return h.time.map((t, i) => ({
+    date: t.slice(0, 10),             // local time because we ask for timezone=auto
+    hour: +t.slice(11, 13),
+    temp: h.temperature_2m[i],
+    feels: h.apparent_temperature[i],
+    gust: h.wind_gusts_10m[i] ?? 0,
+    pop: h.precipitation_probability[i] ?? 0,
+    precip: h.precipitation[i] ?? 0,
+    snow: h.snowfall[i] ?? 0,
+    day: h.is_day[i] === 1,
+  }));
+}
+
+// Score one hour. Biggest single problem dominates; the rest add a little on top.
+function scoreHour(hours, i) {
+  const x = hours[i];
+  // "was it wet recently?" looks back 6 hours (this is what makes black ice detectable)
+  let wet = false;
+  for (let k = Math.max(0, i - 6); k <= i; k++) {
+    if (hours[k].precip > 0.005 || hours[k].snow > 0.005) wet = true;
+  }
+  const f = {
+    cold: ramp(x.feels, COLD_CURVE),
+    heat: ramp(x.feels, HEAT_CURVE),
+    wind: ramp(x.gust, WIND_CURVE),
+    rain: Math.min(100, x.pop * 0.6 + Math.min(40, x.precip * 400)),
+    snow: x.snow > 0.01 ? 70 : 0,
+    ice:  (x.temp <= 34 && wet) ? 85 : 0,
+  };
+  const vals = Object.values(f);
+  const max = Math.max(...vals);
+  const rest = vals.reduce((a, b) => a + b, 0) - max;
+  const penalty = Math.min(100, Math.round(max + 0.3 * rest));
+  return { ...x, f, penalty };
+}
+
+const REASON = {
+  cold: h => `feels ${Math.round(h.feels)}°F`,
+  heat: h => `feels ${Math.round(h.feels)}°F`,
+  wind: h => `gusts ${Math.round(h.gust)} mph`,
+  rain: h => `${Math.round(h.pop)}% chance of rain`,
+  snow: () => `snow`,
+  ice:  h => `ice risk (${Math.round(h.temp)}°F after precip)`,
+};
+
+// A commute window = worst hour between start and end (both hours inclusive;
+// Open-Meteo precip is "the hour before this timestamp", so the end hour matters).
+function scoreWindow(scored, date, start, end) {
+  const hrs = scored.filter(h => h.date === date && h.hour >= start && h.hour <= end);
+  if (!hrs.length) return null;
+  const worst = hrs.reduce((a, b) => (b.penalty > a.penalty ? b : a));
+  const reasons = Object.entries(worst.f)
+    .filter(([, p]) => p >= 20)
+    .sort((a, b) => b[1] - a[1])
+    .map(([k]) => REASON[k](worst));
+  return { penalty: worst.penalty, reasons, dark: hrs.some(h => !h.day), hours: hrs };
+}
+
+const colorOf = p => (p < GREEN_BELOW ? "green" : p < YELLOW_BELOW ? "yellow" : "red");
+const labelOf = p => LABELS.find(([max]) => p < max)[1];
+
+function scoreAll(raw) {
+  const hours = buildHours(raw.hourly);
+  return hours.map((_, i) => scoreHour(hours, i));
+}
+// ================= end pure logic =================
+
+
+// ================= browser stuff =================
+function loadCfg() {
+  try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem("sufferCfg") || "{}") }; }
+  catch (e) { return { ...DEFAULTS }; }
+}
+function saveCfg(cfg) {
+  try { localStorage.setItem("sufferCfg", JSON.stringify(cfg)); } catch (e) { /* private mode etc. */ }
+}
+
+async function fetchForecast(cfg) {
+  const url = "https://api.open-meteo.com/v1/forecast?" + new URLSearchParams({
+    latitude: cfg.lat, longitude: cfg.lon,
+    hourly: "temperature_2m,apparent_temperature,precipitation_probability,precipitation,snowfall,wind_gusts_10m,is_day",
+    current: "temperature_2m",
+    temperature_unit: "fahrenheit", wind_speed_unit: "mph", precipitation_unit: "inch",
+    timezone: "auto", past_days: 1, forecast_days: 6,
+  });
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Open-Meteo said " + res.status);
+  return res.json();
+}
+
+const hh = h => (h % 12 || 12) + (h < 12 ? "am" : "pm");
+
+function winHTML(name, w, start, end) {
+  if (!w) return `<div class="win none"><div class="lbl">${name}</div><div class="name">no data</div></div>`;
+  const why = w.reasons.length ? w.reasons.join(", ") : "nothing to complain about";
+  return `<div class="win ${colorOf(w.penalty)}">
+    <div class="lbl">${name} ${hh(start)}-${hh(end)} ${w.dark ? "🌙 dark" : ""}</div>
+    <div class="num">${w.penalty}</div>
+    <div class="name">${labelOf(w.penalty)}</div>
+    <div class="why">${why}</div>
+  </div>`;
+}
+
+function tableHTML(w) {
+  if (!w) return "";
+  return `<table><tr><th>hour</th><th>feels</th><th>gust</th><th>rain%</th><th>in</th><th>score</th></tr>` +
+    w.hours.map(h => `<tr><td>${hh(h.hour)}</td><td>${Math.round(h.feels)}</td><td>${Math.round(h.gust)}</td>
+      <td>${h.pop}</td><td>${h.precip.toFixed(2)}</td><td>${h.penalty}</td></tr>`).join("") + `</table>`;
+}
+
+function render(raw, cfg) {
+  const scored = scoreAll(raw);
+  const today = raw.current.time.slice(0, 10);
+  const dates = [...new Set(scored.map(h => h.date))].filter(d => d >= today).slice(0, 5);
+  const out = dates.map((date, n) => {
+    const am = scoreWindow(scored, date, cfg.amStart, cfg.amEnd);
+    const pm = scoreWindow(scored, date, cfg.pmStart, cfg.pmEnd);
+    const d = new Date(date + "T12:00:00");
+    const nice = d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+    const name = n === 0 ? "Today" : n === 1 ? "Tomorrow" : d.toLocaleDateString(undefined, { weekday: "long" });
+    const guess = n >= 3;   // from day 3 on, treat it as a rough guess
+    return `<div class="card ${n === 1 ? "hero" : ""} ${guess ? "guess" : ""}">
+      <h2>${name} <small>${nice}</small>${guess ? '<span class="tag">rough guess</span>' : ""}</h2>
+      <div class="windows">${winHTML("Morning", am, cfg.amStart, cfg.amEnd)}${winHTML("Evening", pm, cfg.pmStart, cfg.pmEnd)}</div>
+      <details><summary>hour by hour</summary>
+        ${tableHTML(am)}${tableHTML(pm)}
+      </details>
+    </div>`;
+  });
+  document.getElementById("days").innerHTML = out.join("");
+}
+
+async function run() {
+  const cfg = loadCfg();
+  const form = document.getElementById("form");
+  for (const k of Object.keys(DEFAULTS)) form.elements[k].value = cfg[k];
+  const status = document.getElementById("status");
+  status.textContent = "Loading forecast...";
+  try {
+    const raw = await fetchForecast(cfg);
+    render(raw, cfg);
+    status.textContent = "Updated " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  } catch (e) {
+    status.textContent = "Could not load the forecast: " + e.message;
+  }
+}
+
+document.getElementById("form").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = e.target.elements, cfg = {};
+  for (const k of Object.keys(DEFAULTS)) cfg[k] = Number(f[k].value);
+  saveCfg(cfg);
+  run();
+});
+document.getElementById("geo").addEventListener("click", () => {
+  navigator.geolocation?.getCurrentPosition(p => {
+    const f = document.getElementById("form").elements;
+    f.lat.value = p.coords.latitude.toFixed(4);
+    f.lon.value = p.coords.longitude.toFixed(4);
+  });
+});
+
+run();
+</script>
+</body>
+</html>
