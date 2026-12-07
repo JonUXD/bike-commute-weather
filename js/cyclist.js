@@ -56,9 +56,10 @@ function staticLayers(o) {
     out.push(`<path d="M184 276 l-8 -8 M191 274 l-4 -10 M254 274 l6 -9 M260 276 l9 -6" stroke="${BLUE}" stroke-width="1.8"/>`);
   }
   if (L.has("ice")) {   // a slippery patch under the wheels
-    out.push(`<path d="M40 283 C80 277 130 287 170 281 S250 277 290 283 C250 290 120 291 40 283 Z"
-      fill="#d9ecfb" stroke="${BLUE}" stroke-width="1.6"/>`);
-    out.push(`<path d="M70 268 l-14 0 M66 260 l-10 -3 M282 268 l12 0" stroke="${BLUE}" stroke-width="1.8"/>`);
+    out.push(`<path d="M30 282 C80 274 130 288 170 280 S250 274 296 282 C250 294 110 296 30 282 Z"
+      fill="#9fd0f5" stroke="${BLUE}" stroke-width="2"/>`);
+    out.push(`<path d="M70 284 l22 -3 M150 286 l26 -4 M236 284 l18 -2" stroke="#fff" stroke-width="2.4"/>`);   // shine
+    out.push(`<path d="M44 266 l-16 0 M40 256 l-12 -4 M288 266 l14 0 M292 256 l10 -4" stroke="${BLUE}" stroke-width="2"/>`); // slip marks
   }
 
   // far leg (behind the bike)
@@ -170,10 +171,10 @@ function animatedLayers(o) {
   if (L.has("snow")) {
     let flakes = "";
     for (let i = 0; i < 30; i++) {
-      const x = (i * 71) % 330, y = (i * 113) % 320, r = 2 + (i % 3) * .8;
+      const x = (i * 71) % 330, y = (i * 113) % 320, r = 3 + (i % 3) * 1.1;
       for (const dy of [0, -320]) flakes += `<circle cx="${x}" cy="${y + dy}" r="${r.toFixed(1)}"/>`;
     }
-    out.push(`<g class="cy-snow" fill="#fff" stroke="#7d8da8" stroke-width="1">${flakes}</g>`);
+    out.push(`<g class="cy-snow" fill="#fff" stroke="#5b6b88" stroke-width="1.5">${flakes}</g>`);
   }
   return out.join("\n");
 }
@@ -182,7 +183,7 @@ function animatedLayers(o) {
 // Moon and stars go on top of the tint so they stay bright.
 function night() {
   return `
-  <rect width="320" height="320" fill="#16213d" opacity=".5" mask="url(#cy-night)"/>
+  <rect width="320" height="320" fill="#1d3466" opacity=".42" mask="url(#cy-night)"/>
   <path d="${CONE}" fill="url(#cy-cone)"/>
   <circle cx="${LAMP[0]}" cy="${LAMP[1]}" r="16" fill="url(#cy-glow)"/>
   <circle cx="50" cy="229" r="9" fill="#e04b3a" opacity=".35"/>

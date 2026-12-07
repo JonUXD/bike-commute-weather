@@ -5,12 +5,12 @@ import { ramp, windChill, buildHours, scoreAll, scoreWindow, bandOf } from "../j
 import { BIKE, PROFILES } from "../js/profiles.js";
 
 // A pleasant hour; tests override only what they care about.
-const NICE = { temp: 60, feels: 60, wind: 5, gust: 8, pop: 0, precip: 0, snow: 0, day: 1 };
+const NICE = { temp: 60, feels: 60, wind: 5, gust: 8, pop: 0, precip: 0, snow: 0, cloud: 80, day: 1 };
 
 // Build an Open-Meteo-shaped response for one day from { hour: overrides }.
 function raw(byHour, date = "2026-12-07") {
   const cols = { time: [], temperature_2m: [], apparent_temperature: [], wind_speed_10m: [],
-    wind_gusts_10m: [], precipitation_probability: [], precipitation: [], snowfall: [], is_day: [] };
+    wind_gusts_10m: [], precipitation_probability: [], precipitation: [], snowfall: [], cloud_cover: [], is_day: [] };
   for (let hr = 0; hr < 24; hr++) {
     const x = { ...NICE, ...(byHour[hr] || {}) };
     cols.time.push(`${date}T${String(hr).padStart(2, "0")}:00`);
@@ -21,6 +21,7 @@ function raw(byHour, date = "2026-12-07") {
     cols.precipitation_probability.push(x.pop);
     cols.precipitation.push(x.precip);
     cols.snowfall.push(x.snow);
+    cols.cloud_cover.push(x.cloud);
     cols.is_day.push(x.day);
   }
   return { hourly: cols };
@@ -145,4 +146,31 @@ test("dark comes from sunrise/sunset with twilight, not from is_day", () => {
   assert.equal(scoreWindow(scored, "2026-12-07", 17, 20, BIKE).dark, true);
   // 6:00 is more than 30 minutes before sunrise: dark.
   assert.equal(scoreWindow(scored, "2026-12-07", 6, 6, BIKE).dark, true);
+});
+
+// Your limits, in your words (2026-12-06): "above 3°C it's fine if it's calm and sunny,
+// otherwise 5°C". Temperatures are air temperatures; feels-like is roughly what an app shows.
+const both = x => ({ 7: x, 8: x });
+test("3°C (37°F), calm and sunny: fine", () => {
+  assert.equal(morning(both({ temp: 37, feels: 34, wind: 4, gust: 7, cloud: 10 })).band.color, "green");
+});
+test("5°C (41°F), a bit of wind, cloudy: fine", () => {
+  assert.equal(morning(both({ temp: 41, feels: 36, wind: 8, gust: 12, cloud: 90 })).band.color, "green");
+});
+test("3°C, windy and cloudy: not fine, but not a no-go", () => {
+  assert.equal(morning(both({ temp: 37, feels: 31, wind: 10, gust: 15, cloud: 90 })).band.color, "yellow");
+});
+test("1°C (34°F) and windy: red", () => {
+  assert.equal(morning(both({ temp: 34, feels: 27, wind: 12, gust: 18, cloud: 90 })).band.color, "red");
+});
+test("the sun only helps when it is light out", () => {
+  const sunnyDay = morning(both({ temp: 37, feels: 34, wind: 4, cloud: 10 })).penalty;
+  const sunnyNight = morning(both({ temp: 37, feels: 34, wind: 4, cloud: 10, day: 0 })).penalty;
+  assert.ok(sunnyNight > sunnyDay);
+});
+
+test("rain amount and rain chance are one problem, not two", () => {
+  const amountOnly = morning({ 8: { pop: 0, precip: 0.05 } }).penalty;
+  const amountAndChance = morning({ 8: { pop: 90, precip: 0.05 } }).penalty;
+  assert.equal(amountAndChance, amountOnly);
 });

@@ -57,31 +57,44 @@ export function buildHours(h, daily) {
     pop: val("precipitation_probability", i),
     precip: val("precipitation", i),
     snow: val("snowfall", i),
+    cloud: val("cloud_cover", i),     // % of sky covered
     day: sun ? hour * 60 >= sun[0] && hour * 60 <= sun[1] : h.is_day?.[i] === 1,
     };
   });
 }
 
 // Values the profile can use besides the raw ones:
-//   rideFeels: feels-like including the wind you make by riding (profile.ridingSpeedMph)
+//   sunny: light out and a mostly clear sky (profile.sun.cloudBelow)
+//   rideFeels: feels-like including the wind you make by riding (profile.ridingSpeedMph),
+//              plus a few degrees when the sun is on you (profile.sun.warmthF)
 //   wet: was there rain or snow in the last few hours (this is what makes ice detectable)
 function derive(hours, i, profile) {
   const x = hours[i];
+  const sunny = x.day && x.cloud !== null && x.cloud < (profile.sun?.cloudBelow ?? 0);
   let rideFeels = x.feels;
   if (x.feels !== null && x.temp !== null && x.wind !== null && profile.ridingSpeedMph > 0) {
     rideFeels = Math.min(x.feels, windChill(x.temp, x.wind + profile.ridingSpeedMph));
   }
+  if (rideFeels !== null && sunny) rideFeels += profile.sun.warmthF;
   let wet = false;
   for (let k = Math.max(0, i - profile.wet.lookbackHours); k <= i; k++) {
     if (hours[k].precip > profile.wet.minInches || hours[k].snow > profile.wet.minInches) wet = true;
   }
-  return { ...x, rideFeels, wet };
+  return { ...x, sunny, rideFeels, wet };
 }
 
 // Biggest single problem dominates; the others add a little on top.
+// Factors in the same `group` describe the same thing (rain amount and rain chance), so only
+// the bigger one of a group counts.
 // `skip` lists factor names to leave out (used for the first hour of a window, see scoreWindow).
 export function combine(f, profile, skip = []) {
-  const vals = Object.entries(f).filter(([k]) => !skip.includes(k)).map(([, v]) => v);
+  const byGroup = {};
+  for (const [k, v] of Object.entries(f)) {
+    if (skip.includes(k)) continue;
+    const g = profile.factors[k]?.group || k;
+    byGroup[g] = Math.max(byGroup[g] ?? 0, v);
+  }
+  const vals = Object.values(byGroup);
   if (!vals.length) return 0;
   const max = Math.max(...vals);
   const rest = vals.reduce((a, b) => a + b, 0) - max;

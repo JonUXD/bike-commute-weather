@@ -6,6 +6,7 @@
 // flat beyond both ends.
 //   preceding: true  -> Open-Meteo reports this for the hour before the timestamp (see scoreWindow)
 //   onlyIf: "wet"    -> only counts when that derived flag is true
+//   group: "rain"    -> factors in a group describe the same thing; only the bigger one counts
 //   reason           -> shown when the factor is a real problem; {name} is replaced by the value
 //
 // Inputs available: temp, feels, rideFeels, wind, gust, pop, precip, snow (see scoring.js).
@@ -18,6 +19,10 @@ export const BIKE = {
   // The cold curve below is written for this riding feels-like (about 5-9°F colder than the app's).
   ridingSpeedMph: 12,
 
+  // Sun on you feels warmer: when it is light out and the sky is mostly clear, add warmthF
+  // to the riding feels-like.
+  sun: { cloudBelow: 40, warmthF: 4 },
+
   // "Wet" = more than minInches of rain or snow in the last lookbackHours (drives ice risk).
   wet: { lookbackHours: 6, minInches: 0.005 },
 
@@ -25,8 +30,9 @@ export const BIKE = {
   reasonMin: 20,   // factors at or above this penalty are listed as reasons
 
   factors: {
-    // Tuned 2026-12-06: happy down to an app feels-like of 40°F (riding ~35), red from ~32°F (riding ~26).
-    cold:       { input: "rideFeels", curve: [[10, 100], [20, 85], [26, 60], [33, 30], [38, 15], [45, 0]],
+    // Tuned 2026-12-06: fine (green) from 3°C/37°F when calm and sunny, or from 5°C/41°F with
+    // some wind and cloud; both come out at a riding feels-like of about 32°F. Red below about 24.
+    cold:       { input: "rideFeels", curve: [[8, 100], [18, 85], [24, 60], [31, 30], [36, 15], [42, 0]],
                   reason: "feels {rideFeels}°F" },
     heat:       { input: "feels", curve: [[85, 0], [95, 50], [102, 100]],
                   reason: "feels {feels}°F" },
@@ -38,11 +44,11 @@ export const BIKE = {
                   reason: "gusts {gust} mph" },
     // Amount leads: heavy rain is red whatever the chance says.
     // Tuned 2026-12-06 ("no rain at all"): steady drizzle is yellow, light rain is red.
-    rain:       { input: "precip", preceding: true,
+    rain:       { input: "precip", preceding: true, group: "rain",
                   curve: [[0.003, 0], [0.01, 35], [0.03, 55], [0.05, 70], [0.1, 90], [0.2, 100]],
                   reason: "rain {precip} in/h" },
     // Chance alone can only make it yellow, never red.
-    rainChance: { input: "pop", preceding: true, curve: [[10, 0], [30, 15], [60, 35], [90, 50], [100, 55]],
+    rainChance: { input: "pop", preceding: true, group: "rain", curve: [[10, 0], [30, 15], [60, 35], [90, 50], [100, 55]],
                   reason: "{pop}% chance of rain" },
     snow:       { input: "snow", preceding: true, curve: [[0.005, 0], [0.02, 45], [0.1, 70], [0.4, 100]],
                   reason: "snow" },

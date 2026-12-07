@@ -23,7 +23,7 @@ test("freezing: scarf, gloves, breath, frost, red nose", () => {
 });
 
 test("the coldest moment of the ride counts, not the first hour", () => {
-  const c = conditionsFor(win([{ rideFeels: 45 }, { rideFeels: 35 }]));
+  const c = conditionsFor(win([{ rideFeels: 45 }, { rideFeels: 28 }]));
   assert.ok(has(c, "scarf"));
 });
 
@@ -63,4 +63,9 @@ test("hot: sun and sweat", () => {
 test("missing values do not crash or invent weather", () => {
   const c = conditionsFor(win([{ rideFeels: null, feels: null, wind: null, gust: null, precip: null }]));
   assert.deepEqual(c.layers, ["sun"]);
+});
+
+test("a high chance of rain with none forecast says 'maybe rain'", () => {
+  const c = conditionsFor(win([{ pop: 80 }], { color: "yellow" }));
+  assert.equal(c.summary, "Maybe rain");
 });
