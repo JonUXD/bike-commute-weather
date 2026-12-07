@@ -62,3 +62,17 @@ export function weekDays(tabs, shownOnTop, now, cfg) {
   const onTop = s => shownOnTop.some(x => x.date === s.date && x.ride === s.ride);
   return tabs.filter(t => daySituations(t.date, now, cfg).some(s => !s.done && !onTop(s)));
 }
+
+// "Mon, Dec 7"
+export const prettyDate = date =>
+  new Date(date + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+
+// Heading for the big pair at the top, so it is clear which day it is about.
+export function pairTitle(situations, today) {
+  const dates = [...new Set(situations.map(s => s.date))];
+  if (dates.length > 1) return "Tonight and tomorrow morning";
+  const d = dates[0];
+  const name = d === today ? "Today" : d === addDays(today, 1) ? "Tomorrow"
+    : new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
+  return `${name}, ${prettyDate(d).replace(/^\w+, /, "")}`;
+}

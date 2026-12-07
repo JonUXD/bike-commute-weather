@@ -90,6 +90,8 @@
   #results li:last-child button { border-bottom:0; }
   .msg { color:var(--muted); font-size:13px; margin:6px 0 0; }
   .back { margin-bottom:10px; }
+  .pair-title { font-size:20px; margin:4px 0 10px; }
+  .pair-title span { display:block; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
   .week-title { font-size:16px; margin:20px 0 6px; }
   .week .day { padding:10px 0 12px; border-bottom:1px solid var(--line); cursor:pointer; }
   .week .day.picked .day-name { text-decoration:underline; }
@@ -151,7 +153,7 @@
 // ES modules do not load from file://, so serve the folder: python3 -m http.server
 import { scoreAll, scoreWindow } from "./js/scoring.js";
 import { BIKE } from "./js/profiles.js";
-import { localNow, defaultSituations, daySituations, dayTabs, weekDays } from "./js/view.js";
+import { localNow, defaultSituations, daySituations, dayTabs, weekDays, pairTitle } from "./js/view.js";
 import { conditionsFor } from "./js/conditions.js";
 import { cyclistSVG } from "./js/cyclist.js";
 import { MIN_SEARCH_CHARS, searchPlaces, toPlace, placeLabel, nameForCoords, esc } from "./js/places.js";
@@ -286,7 +288,8 @@ function render() {
     </div>`;
   }).join("");
   $("days").innerHTML = `
-    ${picked ? '<button type="button" class="back" data-date="">← Back to now</button>' : ""}
+    ${picked ? '<button type="button" class="back" data-date="">← Back to the next rides</button>' : ""}
+    <h2 class="pair-title"><span>${picked ? "Picked day" : "Next rides"}</span> ${pairTitle(sits, now.date)}</h2>
     <div class="windows">${sits.map(s => situationHTML(s, tabsByDate)).join("")}</div>
     <h2 class="week-title">Rest of the week</h2>
     <div class="week">${week}</div>`;

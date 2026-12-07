@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { localNow, addDays, defaultSituations, daySituations, dayTabs, weekDays } from "../js/view.js";
+import { localNow, addDays, defaultSituations, daySituations, dayTabs, weekDays, pairTitle } from "../js/view.js";
 
 const CFG = { amStart: 7, amEnd: 8, pmStart: 17, pmEnd: 20 };
 const at = hour => ({ date: "2026-12-07", hour });
@@ -61,4 +61,12 @@ test("week list: no repeats of the top, no days that are over", () => {
   assert.deepEqual(week(6), ["Tomorrow", "Wednesday"]);              // today is on top
   assert.deepEqual(week(18), ["Tomorrow", "Wednesday"]);             // top: tonight + tomorrow morning; tomorrow evening still to see
   assert.deepEqual(week(21), ["Wednesday"]);                         // top: tomorrow's pair; today is over
+});
+
+test("the top pair says which day it is about", () => {
+  const title = hour => pairTitle(defaultSituations({ date: "2026-12-07", hour }, CFG), "2026-12-07");
+  assert.equal(title(16), "Today, Dec 7");                       // 4pm: morning done, evening ahead
+  assert.equal(title(18), "Tonight and tomorrow morning");
+  assert.equal(title(22.6), "Tomorrow, Dec 8");
+  assert.equal(pairTitle(daySituations("2026-12-10", { date: "2026-12-07", hour: 9 }, CFG), "2026-12-07"), "Thursday, Dec 10");
 });
