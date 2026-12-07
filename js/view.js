@@ -55,3 +55,10 @@ export function dayTabs(dates, today, roughFrom = 3) {
     return { date, name, rough: ahead >= roughFrom };
   });
 }
+
+// The week list under the main pair: only days that still have a ride you have not seen yet,
+// i.e. a ride that is not over and is not already shown big at the top.
+export function weekDays(tabs, shownOnTop, now, cfg) {
+  const onTop = s => shownOnTop.some(x => x.date === s.date && x.ride === s.ride);
+  return tabs.filter(t => daySituations(t.date, now, cfg).some(s => !s.done && !onTop(s)));
+}

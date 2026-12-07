@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { localNow, addDays, defaultSituations, daySituations, dayTabs } from "../js/view.js";
+import { localNow, addDays, defaultSituations, daySituations, dayTabs, weekDays } from "../js/view.js";
 
 const CFG = { amStart: 7, amEnd: 8, pmStart: 17, pmEnd: 20 };
 const at = hour => ({ date: "2026-12-07", hour });
@@ -49,4 +49,16 @@ test("day tabs: Today, Tomorrow, weekdays, later days are rough guesses", () => 
   const tabs = dayTabs(dates, "2026-12-07");
   assert.deepEqual(tabs.map(t => t.name), ["Today", "Tomorrow", "Wednesday", "Thursday"]);
   assert.deepEqual(tabs.map(t => t.rough), [false, false, false, true]);
+});
+
+test("week list: no repeats of the top, no days that are over", () => {
+  const dates = ["2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09"];
+  const week = hour => {
+    const now = { date: "2026-12-07", hour };
+    const tabs = dayTabs(dates, now.date);
+    return weekDays(tabs, defaultSituations(now, CFG), now, CFG).map(t => t.name);
+  };
+  assert.deepEqual(week(6), ["Tomorrow", "Wednesday"]);              // today is on top
+  assert.deepEqual(week(18), ["Tomorrow", "Wednesday"]);             // top: tonight + tomorrow morning; tomorrow evening still to see
+  assert.deepEqual(week(21), ["Wednesday"]);                         // top: tomorrow's pair; today is over
 });
