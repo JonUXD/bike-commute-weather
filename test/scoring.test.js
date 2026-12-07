@@ -127,6 +127,10 @@ for (const [id, p] of Object.entries(PROFILES)) {
     for (const [name, fac] of Object.entries(p.factors)) {
       assert.ok(inputs.includes(fac.input), `${name}: unknown input ${fac.input}`);
       assert.ok(typeof fac.reason === "string", `${name}: needs a reason`);
+      for (const [, k, kind] of fac.reason.matchAll(/\{(\w*):?(\w*)\}/g)) {
+        assert.ok(inputs.includes(k) && ["temp", "speed", "rain", "pct"].includes(kind),
+          `${name}: reason placeholder {${k}:${kind}} needs a known value and kind`);
+      }
       for (let i = 1; i < fac.curve.length; i++) {
         assert.ok(fac.curve[i][0] > fac.curve[i - 1][0], `${name}: curve x must ascend`);
       }
@@ -173,4 +177,11 @@ test("rain amount and rain chance are one problem, not two", () => {
   const amountOnly = morning({ 8: { pop: 0, precip: 0.05 } }).penalty;
   const amountAndChance = morning({ 8: { pop: 90, precip: 0.05 } }).penalty;
   assert.equal(amountAndChance, amountOnly);
+});
+
+test("reasons follow the chosen units", () => {
+  const r = raw({ 8: { gust: 40 } });
+  const scored = scoreAll(r, BIKE);
+  assert.equal(scoreWindow(scored, "2026-12-07", 7, 8, BIKE).reasons[0], "gusts 40 mph");
+  assert.equal(scoreWindow(scored, "2026-12-07", 7, 8, BIKE, "metric").reasons[0], "gusts 64 km/h");
 });

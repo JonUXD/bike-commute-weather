@@ -1,0 +1,150 @@
+/* The page, in the same hand-drawn style as the cyclist: paper, ink, wobbly borders,
+   handwriting, and the verdict colours used like a highlighter. */
+
+@font-face {
+  font-family: "Patrick Hand";
+  src: url("../fonts/patrick-hand-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+2215;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Patrick Hand";
+  src: url("../fonts/patrick-hand-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2C60-2C7F, U+A720-A7FF;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --paper: #f3efe6;     /* page */
+  --sheet: #fffdf8;     /* cards, same as the picture's paper */
+  --ink: #2b2b2b;
+  --pencil: #6d655a;    /* secondary text */
+  --faint: #d9d2c3;     /* light lines */
+  --green: #bfe0b0; --yellow: #f5dc8c; --red: #f2b6a8;           /* washes, as in the picture */
+  --green-ink: #2f7a45; --yellow-ink: #8a6400; --red-ink: #b23a32; /* readable text versions */
+  /* Hand-drawn box: unequal radii make the corners look drawn, not machined. */
+  --wobbly: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  --wobbly2: 15px 255px 15px 225px / 225px 15px 255px 15px;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; padding: 18px 14px 40px; background: var(--paper); color: var(--ink);
+       font: 19px/1.35 "Patrick Hand", "Chalkboard SE", "Comic Sans MS", system-ui, sans-serif; }
+main { max-width: 640px; margin: 0 auto; }
+a { color: inherit; }
+button, input, select { font: inherit; color: inherit; }
+
+/* ---------- header ---------- */
+.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+h1 { font-size: 38px; line-height: 1; margin: 0; letter-spacing: .5px; }
+/* a pencil squiggle under the title */
+h1::after { content: ""; display: block; height: 10px; margin-top: 4px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 10'%3E%3Cpath d='M2 6 C30 1 50 9 80 5 S140 2 198 6' fill='none' stroke='%232b2b2b' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") left / 100% 100% no-repeat; }
+.sub { color: var(--pencil); margin: 8px 0 16px; font-size: 17px; }
+
+/* ---------- sketchy boxes and buttons ---------- */
+.box, .sit, .mini, button, .search input, form input, form select, #results {
+  background: var(--sheet); border: 2px solid var(--ink); border-radius: var(--wobbly);
+}
+.box { padding: 12px 14px; margin-bottom: 14px; }
+button { padding: 6px 14px; cursor: pointer; box-shadow: 2px 3px 0 var(--ink); }
+button:active { transform: translate(2px, 3px); box-shadow: none; }
+button:focus-visible, .day:focus-visible, input:focus-visible { outline: 3px dashed var(--ink); outline-offset: 3px; }
+
+/* units switch: two halves of one sketchy pill */
+.units { display: inline-flex; flex: none; }
+.units button { padding: 3px 10px; box-shadow: none; }
+.units button:first-child { border-radius: 15px 0 0 225px / 225px 0 0 15px; }
+.units button:last-child { border-radius: 0 225px 15px 0 / 0 15px 225px 0; border-left: 0; }
+.units button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
+
+/* ---------- place ---------- */
+.where { font-size: 21px; }
+.search { display: flex; gap: 10px; margin-top: 10px; }
+.search input { flex: 1; min-width: 0; padding: 7px 12px; border-radius: var(--wobbly2); }
+#results { list-style: none; margin: 8px 0 0; padding: 4px 0; }
+#results button { width: 100%; text-align: left; border: 0; border-radius: 0; box-shadow: none; background: none; }
+#results button:hover { background: var(--yellow); }
+.msg { color: var(--pencil); margin: 6px 0 0; font-size: 17px; }
+details { margin-top: 10px; }
+summary { cursor: pointer; color: var(--pencil); }
+form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+form label { font-size: 16px; color: var(--pencil); display: flex; flex-direction: column; gap: 3px; }
+form input, form select { padding: 5px 10px; border-radius: var(--wobbly2); }
+
+#status { color: var(--pencil); font-size: 16px; margin: 0 0 6px; }
+
+/* ---------- the big pair ---------- */
+.pair-title { font-size: 30px; font-weight: normal; margin: 6px 0 12px; line-height: 1.1; }
+.pair-title span { display: block; font-size: 16px; color: var(--pencil); letter-spacing: .08em; text-transform: uppercase; }
+.back-to { margin-bottom: 12px; }
+.windows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.sit { margin: 0; padding: 8px; }
+.sit:nth-child(2) { border-radius: var(--wobbly2); }
+.sit.done { opacity: .5; }
+.sit figcaption { padding: 8px 4px 2px; }
+.ride { font-size: 22px; line-height: 1.1; }
+.when { color: var(--pencil); font-size: 16px; }
+.score { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+.score .n { font-size: 40px; line-height: 1; }
+.score .l { font-size: 20px; line-height: 1.1; }
+.what { font-size: 16px; margin-top: 4px; }
+.tag { display: inline-block; font-size: 15px; color: var(--pencil); border: 1.5px dashed var(--pencil);
+       border-radius: var(--wobbly); padding: 0 8px; }
+
+/* Highlighter stroke behind a score, in the verdict colour. */
+.hl { background: linear-gradient(100deg, transparent 2%, var(--hl) 4%, var(--hl) 94%, transparent 97%) 0 60% / 100% 62% no-repeat;
+      padding: 0 4px; }
+.hl.green { --hl: var(--green); } .hl.yellow { --hl: var(--yellow); } .hl.red { --hl: var(--red); }
+
+/* ---------- flip: picture on the front, the key numbers on the back ---------- */
+.flip { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 0;
+        background: none; box-shadow: none; cursor: pointer; perspective: 900px; text-align: left; }
+.flip:active { transform: none; }
+.face { display: block; backface-visibility: hidden; transition: transform .45s ease, visibility 0s linear .22s; }
+.face.back { position: absolute; inset: 0; transform: rotateY(180deg); background: var(--sheet); border-radius: 14px;
+             padding: 6%; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr auto; gap: 4% 6%;
+             container-type: inline-size; }
+.flip[aria-pressed="true"] .front { transform: rotateY(-180deg); }
+.flip[aria-pressed="true"] .back { transform: rotateY(0); }
+.flip:not([aria-pressed="true"]) .back, .flip[aria-pressed="true"] .front { visibility: hidden; }
+
+.stat { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.stat .k { font-size: max(12px, 7.5cqw); color: var(--pencil); line-height: 1; }
+.stat .v { font-size: max(24px, 19cqw); line-height: 1; white-space: nowrap; }
+.stat .v small { font-size: .42em; }
+.stat .s { font-size: max(12px, 7cqw); color: var(--pencil); line-height: 1.1; }
+.arrow { display: inline-block; }
+.foot { grid-column: 1 / -1; font-size: max(11px, 6.2cqw); color: var(--pencil); line-height: 1.15; }
+
+/* ---------- rest of the week ---------- */
+.week-title { font-size: 28px; font-weight: normal; margin: 28px 0 4px; }
+.day { padding: 12px 0 16px; border-bottom: 2px dashed var(--faint); cursor: pointer; }
+.day.picked .day-name { text-decoration: underline wavy; }
+.day-name { font-size: 22px; margin-bottom: 8px; }
+.minis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.mini { padding: 6px; }
+.mini:nth-child(2) { border-radius: var(--wobbly2); }
+.mini.done { opacity: .45; }
+.mini-cap { padding: 6px 2px 0; font-size: 17px; line-height: 1.15; }
+.mini-cap .n { font-size: 26px; }
+.mini-what { color: var(--pencil); font-size: 15px; }
+
+/* fallback box when there is no data for a ride */
+.win { padding: 10px; }
+
+footer { color: var(--pencil); font-size: 15px; margin-top: 28px; }
+
+@media (max-width: 420px) {
+  body { font-size: 18px; }
+  .windows, .minis { gap: 8px; }
+  .sit { padding: 5px; }
+  .score .n { font-size: 32px; }
+  .score .l { font-size: 17px; }
+  .ride { font-size: 19px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .face { transition: none; }
+  button:active { transform: none; }
+}

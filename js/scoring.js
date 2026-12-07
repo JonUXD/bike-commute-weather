@@ -1,3 +1,5 @@
+import { fmt } from "./units.js";
+
 // Sufferometer engine. Pure functions: no DOM, no fetch, so it runs in the browser and in tests.
 // The engine is the same for every transport mode. What a mode cares about (factors, curves,
 // labels) lives in a profile, see profiles.js.
@@ -121,9 +123,9 @@ export function scoreAll(raw, profile) {
   return hours.map((_, i) => scoreHour(hours, i, profile));
 }
 
-// "feels {rideFeels}°F" -> "feels 18°F". Small amounts (rain in inches) keep two decimals.
-const fmt = v => (Math.abs(v) < 1 && v !== 0 ? v.toFixed(2) : String(Math.round(v)));
-const fill = (tpl, h) => tpl.replace(/\{(\w+)\}/g, (_, k) => fmt(h[k]));
+// "feels {rideFeels:temp}" -> "feels 18°F" (or "-8°C"). Kinds: temp, speed, rain, pct.
+const fill = (tpl, h, units) =>
+  tpl.replace(/\{(\w+):(\w+)\}/g, (_, k, kind) => fmt[kind](h[k], units));
 
 export const bandOf = (penalty, profile) => profile.bands.find(b => penalty < b.below);
 
@@ -131,7 +133,8 @@ export const bandOf = (penalty, profile) => profile.bands.find(b => penalty < b.
 // Some Open-Meteo values (rain, rain chance, snow, gusts) describe the hour BEFORE the timestamp,
 // so in the first hour of a window they describe the time before you leave. Those factors are
 // marked `preceding: true` in the profile and skipped for the first hour.
-export function scoreWindow(scored, date, start, end, profile) {
+// `units` ("imperial" or "metric") only changes how the reasons are written.
+export function scoreWindow(scored, date, start, end, profile, units = "imperial") {
   const rows = scored.filter(h => h.date === date && h.hour >= start && h.hour <= end);
   if (!rows.length) return null;
   const preceding = Object.keys(profile.factors).filter(k => profile.factors[k].preceding);
@@ -144,7 +147,7 @@ export function scoreWindow(scored, date, start, end, profile) {
   const reasons = Object.entries(worst.f)
     .filter(([, p]) => p >= profile.reasonMin)
     .sort((a, b) => b[1] - a[1])
-    .map(([k]) => fill(profile.factors[k].reason, worst));
+    .map(([k]) => fill(profile.factors[k].reason, worst, units));
   const missing = [...new Set(hours.flatMap(h => h.missing))];
   return {
     penalty: worst.penalty,

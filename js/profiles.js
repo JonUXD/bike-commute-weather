@@ -7,7 +7,8 @@
 //   preceding: true  -> Open-Meteo reports this for the hour before the timestamp (see scoreWindow)
 //   onlyIf: "wet"    -> only counts when that derived flag is true
 //   group: "rain"    -> factors in a group describe the same thing; only the bigger one counts
-//   reason           -> shown when the factor is a real problem; {name} is replaced by the value
+//   reason           -> shown when the factor is a real problem; {name:kind} is replaced by the
+//                       value, written in the user's units (kinds: temp, speed, rain, pct)
 //
 // Inputs available: temp, feels, rideFeels, wind, gust, pop, precip, snow (see scoring.js).
 
@@ -33,27 +34,27 @@ export const BIKE = {
     // Tuned 2026-12-06: fine (green) from 3°C/37°F when calm and sunny, or from 5°C/41°F with
     // some wind and cloud; both come out at a riding feels-like of about 32°F. Red below about 24.
     cold:       { input: "rideFeels", curve: [[8, 100], [18, 85], [24, 60], [31, 30], [36, 15], [42, 0]],
-                  reason: "feels {rideFeels}°F" },
+                  reason: "feels {rideFeels:temp}" },
     heat:       { input: "feels", curve: [[85, 0], [95, 50], [102, 100]],
-                  reason: "feels {feels}°F" },
+                  reason: "feels {feels:temp}" },
     // Tuned 2026-12-06: steady wind annoying from 10 mph, 30 mph is crazy.
     wind:       { input: "wind", curve: [[8, 0], [10, 15], [15, 40], [20, 65], [25, 85], [30, 100]],
-                  reason: "wind {wind} mph" },
+                  reason: "wind {wind:speed}" },
     // Gusts run about 1.5x the steady wind, so the same tolerance at about 1.5x the speed.
     gust:       { input: "gust", preceding: true, curve: [[15, 0], [20, 20], [25, 35], [30, 55], [38, 80], [45, 100]],
-                  reason: "gusts {gust} mph" },
+                  reason: "gusts {gust:speed}" },
     // Amount leads: heavy rain is red whatever the chance says.
     // Tuned 2026-12-06 ("no rain at all"): steady drizzle is yellow, light rain is red.
     rain:       { input: "precip", preceding: true, group: "rain",
                   curve: [[0.003, 0], [0.01, 35], [0.03, 55], [0.05, 70], [0.1, 90], [0.2, 100]],
-                  reason: "rain {precip} in/h" },
+                  reason: "rain {precip:rain}" },
     // Chance alone can only make it yellow, never red.
     rainChance: { input: "pop", preceding: true, group: "rain", curve: [[10, 0], [30, 15], [60, 35], [90, 50], [100, 55]],
-                  reason: "{pop}% chance of rain" },
+                  reason: "{pop:pct}% chance of rain" },
     snow:       { input: "snow", preceding: true, curve: [[0.005, 0], [0.02, 45], [0.1, 70], [0.4, 100]],
                   reason: "snow" },
     ice:        { input: "temp", onlyIf: "wet", curve: [[33, 85], [35, 0]],
-                  reason: "ice risk ({temp}°F after rain or snow)" },
+                  reason: "ice risk ({temp:temp} after rain or snow)" },
   },
 
   // Sufferometer bands, checked in order: the first with penalty < below wins.

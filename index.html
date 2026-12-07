@@ -5,112 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sufferometer - bike commute weather</title>
 <link rel="stylesheet" href="css/cyclist.css">
-<style>
-  :root { --bg:#f6f7f9; --card:#fff; --text:#1d2330; --muted:#6b7280; --line:#e3e6eb;
-          --green:#2e9e5b; --yellow:#e0a100; --red:#d64545; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#12151b; --card:#1b2029; --text:#e8ebf0; --muted:#98a1b0; --line:#2a3140; }
-  }
-  * { box-sizing: border-box; }
-  body { margin:0; padding:16px; background:var(--bg); color:var(--text);
-         font:16px/1.4 system-ui, -apple-system, sans-serif; }
-  main { max-width:640px; margin:0 auto; }
-  h1 { font-size:22px; margin:0 0 4px; }
-  .sub { color:var(--muted); margin:0 0 16px; font-size:14px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px;
-          padding:12px 14px; margin-bottom:12px; }
-  .card.hero { border-width:2px; }
-  .card.guess { opacity:.7; }
-  .card h2 { font-size:16px; margin:0 0 8px; display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; }
-  .card h2 small { color:var(--muted); font-weight:normal; }
-  .tag { font-size:11px; border:1px solid var(--line); border-radius:99px; padding:1px 8px; color:var(--muted); }
-  .windows { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  .win { border-radius:10px; padding:10px; color:#fff; }
-  .win.green { background:var(--green); }
-  .win.yellow { background:var(--yellow); color:#1d2330; }
-  .win.red { background:var(--red); }
-  .win.none { background:var(--line); color:var(--muted); }
-  .lbl { font-size:12px; opacity:.9; }
-  .num { font-size:30px; font-weight:700; line-height:1.1; }
-  .name { font-weight:600; font-size:14px; }
-  .why { font-size:12px; opacity:.95; margin-top:4px; }
-  details { margin-top:8px; font-size:13px; }
-  summary { cursor:pointer; color:var(--muted); }
-  table { width:100%; border-collapse:collapse; margin-top:6px; font-size:12px; }
-  th, td { text-align:right; padding:2px 4px; border-bottom:1px solid var(--line); }
-  th:first-child, td:first-child { text-align:left; }
-  form { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
-  form label { font-size:12px; color:var(--muted); display:flex; flex-direction:column; gap:2px; }
-  form input, form select { padding:6px; border:1px solid var(--line); border-radius:6px;
-               background:var(--bg); color:var(--text); font-size:14px; }
-  button { padding:8px 12px; border-radius:8px; border:1px solid var(--line);
-           background:var(--card); color:var(--text); font-size:14px; cursor:pointer; }
-  footer { color:var(--muted); font-size:12px; margin-top:16px; }
-  a { color:inherit; }
-  #status { color:var(--muted); }
-  .windows { align-items:start; grid-template-columns:repeat(2, minmax(0, 1fr)); }
-  .sit { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:8px; margin:0; }
-  .sit.done { opacity:.5; }
-  .sit figcaption { padding:6px 4px 2px; }
-  .sit .ride { font-weight:700; font-size:15px; }
-  .sit .when { font-size:12px; color:var(--muted); }
-  .sit .score { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
-  .sit .score .n { font-size:30px; font-weight:700; line-height:1.1; }
-  .sit .score .n.green { color:var(--green); } .sit .score .n.yellow { color:var(--yellow); } .sit .score .n.red { color:var(--red); }
-  .sit .score .l { font-weight:600; }
-  .sit .what { font-size:13px; margin-top:2px; }
-  .sit .tag { display:inline-block; margin-top:6px; }
-  /* Tap a picture to flip it to the numbers. Only transform animates. */
-  .flip { display:block; width:100%; padding:0; border:0; background:none; cursor:pointer; perspective:900px;
-          font:inherit; color:inherit; text-align:left; }
-  .face { display:block; backface-visibility:hidden; transition:transform .45s ease, visibility 0s linear .22s; }
-  .flip:not([aria-pressed="true"]) .back, .flip[aria-pressed="true"] .front { visibility:hidden; }
-  .face.back { position:absolute; inset:0; transform:rotateY(180deg); overflow:auto; background:#fffdf8; color:#1d2330;
-               border-radius:14px; padding:8px; font-size:12px; }
-  .flip { position:relative; }
-  .windows > .sit.open { grid-column:1 / -1; }
-  .flip[aria-pressed="true"] .front { transform:rotateY(-180deg); }
-  .flip[aria-pressed="true"] .back { transform:rotateY(0); }
-  .hours { width:100%; border-collapse:collapse; font-size:12px; margin:0; }
-  .hours th { font-weight:600; color:#6b7280; text-align:right; padding:2px 3px; border:0; }
-  .hours td { text-align:right; padding:3px; border-bottom:1px solid #e3e6eb; vertical-align:top; }
-  .hours th:first-child, .hours td:first-child { text-align:left; }
-  .hours small { display:block; color:#6b7280; font-size:10px; }
-  .hours tr.worst td { background:#fde9b0; }
-  .arrow { display:inline-block; }
-  .sun, .hint { margin:6px 0 0; color:#6b7280; font-size:11px; }
-  @media (prefers-reduced-motion: reduce) { .face { transition:none; } }
-  @media (max-width: 420px) { .windows { gap:6px; } .sit { padding:5px; } .sit .score .n { font-size:24px; } }
-  .where { font-size:15px; }
-  .search { display:flex; gap:8px; margin-top:8px; }
-  .search input { flex:1; min-width:0; padding:8px 10px; border:1px solid var(--line); border-radius:8px;
-                  background:var(--bg); color:var(--text); font-size:16px; }
-  #results { list-style:none; margin:6px 0 0; padding:0; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
-  #results button { width:100%; text-align:left; border:0; border-radius:0; border-bottom:1px solid var(--line); }
-  #results li:last-child button { border-bottom:0; }
-  .msg { color:var(--muted); font-size:13px; margin:6px 0 0; }
-  .back { margin-bottom:10px; }
-  .pair-title { font-size:20px; margin:4px 0 10px; }
-  .pair-title span { display:block; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
-  .week-title { font-size:16px; margin:20px 0 6px; }
-  .week .day { padding:10px 0 12px; border-bottom:1px solid var(--line); cursor:pointer; }
-  .week .day.picked .day-name { text-decoration:underline; }
-  .day-name { font-weight:600; margin-bottom:6px; }
-  .minis { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
-  .mini { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:6px; }
-  .mini.done { opacity:.45; }
-  .mini-cap { font-size:13px; padding:4px 2px 0; }
-  .mini-cap .n { font-weight:700; font-size:18px; }
-  .mini-cap .n.green { color:var(--green); } .mini-cap .n.yellow { color:var(--yellow); } .mini-cap .n.red { color:var(--red); }
-  .mini-what { color:var(--muted); font-size:12px; }
-</style>
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 <main>
-  <h1>Sufferometer</h1>
+  <div class="top">
+    <h1>Sufferometer</h1>
+    <div class="units" role="group" aria-label="Units">
+      <button type="button" data-units="imperial" aria-pressed="true">°F</button><button type="button" data-units="metric" aria-pressed="false">°C</button>
+    </div>
+  </div>
   <p class="sub">0 = butter smooth, 100 = stay home. Each commute window is judged by its <b>worst hour</b>.</p>
 
-  <div class="card place">
+  <div class="box place">
     <div class="where">📍 <b id="placeName"></b></div>
     <div class="search">
       <input id="q" type="search" placeholder="Search your city" autocomplete="off" aria-label="Search your city"
@@ -166,12 +73,13 @@ import { BIKE } from "./js/profiles.js";
 import { localNow, defaultSituations, daySituations, dayTabs, weekDays, pairTitle } from "./js/view.js";
 import { conditionsFor } from "./js/conditions.js";
 import { cyclistSVG } from "./js/cyclist.js";
+import { UNITS, tempNum, speedNum, rainNum, compass } from "./js/units.js";
 import { MIN_SEARCH_CHARS, searchPlaces, toPlace, placeLabel, nameForCoords, esc } from "./js/places.js";
 
 window.appStarted = true;   // see the safety net above
 const PROFILE = BIKE;
 const DEFAULTS = { lat: 40.7128, lon: -74.0060, place: "New York, New York, United States",
-                   amStart: 7, amEnd: 8, pmStart: 17, pmEnd: 20, rider: "woman" };
+                   amStart: 7, amEnd: 8, pmStart: 17, pmEnd: 20, rider: "woman", units: "imperial" };
 const FORM_KEYS = ["amStart", "amEnd", "pmStart", "pmEnd", "lat", "lon"];
 const $ = id => document.getElementById(id);
 
@@ -214,29 +122,34 @@ function winHTML(name, w, start, end) {
   </div>`;
 }
 
-// The back of a picture: the real numbers for each hour of the ride, worst hour highlighted.
-const n = (v, d = 0) => (v === null || v === undefined ? "–" : v.toFixed(d));
+// The back of a picture: the key numbers of the ride's worst hour, big.
 const clock = t => (t ? hh(+t.slice(11, 13)).replace(/(am|pm)$/, `:${t.slice(14, 16)}$1`) : "–");
 // Arrow pointing where the wind blows TO (it comes from windDir).
 const windArrow = deg => (deg === null ? "" :
   `<span class="arrow" style="transform:rotate(${Math.round(deg + 180)}deg)" aria-hidden="true">↑</span>`);
+const pct = v => (v === null || v === undefined ? "–" : Math.round(v));
 
-function detailsHTML(w, date) {
+function statsHTML(w, date, units) {
   const { raw } = state;
+  const u = UNITS[units];
+  const h = w.hours.find(x => x.hour === w.worstHour) || w.hours[0];
   const i = raw.daily?.time?.indexOf(date) ?? -1;
-  const sun = i >= 0 ? `Sunrise ${clock(raw.daily.sunrise[i])} · sunset ${clock(raw.daily.sunset[i])}` : "";
-  const rows = w.hours.map(h => `<tr class="${h.hour === w.worstHour ? "worst" : ""}">
-      <td>${hh(h.hour)}</td>
-      <td>${n(h.temp)}°<small>feels ${n(h.feels)}°</small><small>hum ${n(h.humidity)}%</small></td>
-      <td>${windArrow(h.windDir)} ${n(h.wind)}<small> gust ${n(h.gust)}</small></td>
-      <td>${n(h.pop)}%<small> ${n(h.precip, 2)} in${h.snow ? ` · snow ${n(h.snow, 1)}` : ""}</small></td>
-      <td><b>${h.penalty}</b></td>
-    </tr>`).join("");
-  return `<table class="hours">
-      <tr><th></th><th>°F</th><th>mph</th><th>rain</th><th>score</th></tr>${rows}
-    </table>
-    <p class="sun">${sun}</p>
-    <p class="hint">Worst hour highlighted. Tap to flip back.</p>`;
+  const sun = i >= 0 ? ` · sunrise ${clock(raw.daily.sunrise[i])}, sunset ${clock(raw.daily.sunset[i])}` : "";
+  const wet = h.snow ? `snow ${rainNum(h.snow, units)} ${u.rain}` : `${rainNum(h.precip, units)} ${u.rain}`;
+  return `
+    <span class="stat"><span class="k">Temp</span>
+      <span class="v">${tempNum(h.temp, units)}<small>${u.temp}</small></span>
+      <span class="s">feels ${tempNum(h.feels, units)}°</span></span>
+    <span class="stat"><span class="k">Wind</span>
+      <span class="v">${speedNum(h.wind, units)}<small> ${u.speed}</small></span>
+      <span class="s">gusts ${speedNum(h.gust, units)} ${windArrow(h.windDir)} ${compass(h.windDir)}</span></span>
+    <span class="stat"><span class="k">Rain</span>
+      <span class="v">${pct(h.pop)}<small>%</small></span>
+      <span class="s">${wet}</span></span>
+    <span class="stat"><span class="k">Humidity</span>
+      <span class="v">${pct(h.humidity)}<small>%</small></span>
+      <span class="s">clouds ${pct(h.cloud)}%</span></span>
+    <span class="foot">At ${hh(h.hour)}, the worst hour${sun}</span>`;
 }
 
 // ================= main view: the two situations that matter now, then the week =================
@@ -246,7 +159,7 @@ let state = null;
 function situationHTML(sit, tabsByDate) {
   const { scored, cfg } = state;
   const [start, end] = windowOf(sit, cfg);
-  const w = scoreWindow(scored, sit.date, start, end, PROFILE);
+  const w = scoreWindow(scored, sit.date, start, end, PROFILE, cfg.units);
   const tab = tabsByDate[sit.date];
   const when = `${tab ? tab.name : sit.date} · ${hh(start)}-${hh(end)}${sit.done ? " (done)" : ""}`;
   if (!w) return `<div class="sit">${winHTML(when, w, start, end)}</div>`;
@@ -257,12 +170,12 @@ function situationHTML(sit, tabsByDate) {
     <button type="button" class="flip" aria-pressed="false" aria-label="${RIDE_NAME[sit.ride]}: show the numbers">
       <span class="face front">${cyclistSVG({ ...c, rider: cfg.rider, back: sit.ride === "home",
                    label: `${RIDE_NAME[sit.ride]}: ${c.summary}. ${w.penalty}, ${w.band.label}.` })}</span>
-      <span class="face back">${detailsHTML(w, sit.date)}</span>
+      <span class="face back">${statsHTML(w, sit.date, cfg.units)}</span>
     </button>
     <figcaption>
       <div class="ride">${RIDE_NAME[sit.ride]}</div>
       <div class="when">${when}</div>
-      <div class="score"><span class="n ${w.band.color}">${w.penalty}</span><span class="l">${w.band.label}</span></div>
+      <div class="score"><span class="n hl ${w.band.color}">${w.penalty}</span><span class="l">${w.band.label}</span></div>
       <div class="what"><b>${c.summary}</b>: ${reasons}${missing}</div>
       ${tab?.rough ? '<span class="tag">rough guess</span>' : ""}
     </figcaption>
@@ -273,13 +186,13 @@ function situationHTML(sit, tabsByDate) {
 function miniHTML(sit) {
   const { scored, cfg } = state;
   const [start, end] = windowOf(sit, cfg);
-  const w = scoreWindow(scored, sit.date, start, end, PROFILE);
+  const w = scoreWindow(scored, sit.date, start, end, PROFILE, cfg.units);
   if (!w) return `<div class="mini none"><div class="mini-cap">${RIDE_NAME[sit.ride]} –</div></div>`;
   const c = conditionsFor(w);
   return `<div class="mini ${sit.done ? "done" : ""}">
     ${cyclistSVG({ ...c, rider: cfg.rider, still: true, back: sit.ride === "home",
                    label: `${RIDE_NAME[sit.ride]}: ${c.summary}. ${w.penalty}, ${w.band.label}.` })}
-    <div class="mini-cap"><span class="n ${w.band.color}">${w.penalty}</span> ${RIDE_NAME[sit.ride]}
+    <div class="mini-cap"><span class="n hl ${w.band.color}">${w.penalty}</span> ${RIDE_NAME[sit.ride]}
       <div class="mini-what">${c.summary}</div></div>
   </div>`;
 }
@@ -299,7 +212,7 @@ function render() {
     </div>`;
   }).join("");
   $("days").innerHTML = `
-    ${picked ? '<button type="button" class="back" data-date="">← Back to the next rides</button>' : ""}
+    ${picked ? '<button type="button" class="back-to" data-date="">← Back to the next rides</button>' : ""}
     <h2 class="pair-title"><span>${picked ? "Picked day" : "Next rides"}</span> ${pairTitle(sits, now.date)}</h2>
     <div class="windows">${sits.map(s => situationHTML(s, tabsByDate)).join("")}</div>
     <h2 class="week-title">Rest of the week</h2>
@@ -311,7 +224,6 @@ $("days").addEventListener("click", e => {
   if (flip) {   // tap a picture: flip between drawing and numbers
     const on = flip.getAttribute("aria-pressed") !== "true";
     flip.setAttribute("aria-pressed", on);
-    flip.closest(".sit").classList.toggle("open", on);   // the numbers get the full width
     flip.setAttribute("aria-label", flip.getAttribute("aria-label").replace(/show the (numbers|picture)$/, on ? "show the picture" : "show the numbers"));
     return;
   }
@@ -328,6 +240,7 @@ $("days").addEventListener("keydown", e => {
 async function run() {
   const cfg = loadCfg();
   $("placeName").textContent = cfg.place;
+  showUnits(cfg.units);
   for (const k of FORM_KEYS) $("form").elements[k].value = cfg[k];
   $("form").elements.rider.value = cfg.rider;
   $("status").textContent = "Loading forecast...";
@@ -409,6 +322,16 @@ $("geo").addEventListener("click", () => {
   }, err => fail(err.code === err.PERMISSION_DENIED ? "permission denied" : "it timed out or failed"),
   { timeout: 10000, maximumAge: 10 * 60 * 1000 });
 });
+
+// °F / °C: only changes what you see, so no new forecast is needed.
+function showUnits(units) {
+  document.querySelectorAll("[data-units]").forEach(b => b.setAttribute("aria-pressed", b.dataset.units === units));
+}
+document.querySelectorAll("[data-units]").forEach(b => b.addEventListener("click", () => {
+  saveCfg({ ...loadCfg(), units: b.dataset.units });
+  showUnits(b.dataset.units);
+  if (state) { state.cfg.units = b.dataset.units; render(); }
+}));
 
 // Ride times, plus typing coordinates by hand as an extra.
 $("form").addEventListener("submit", e => {
