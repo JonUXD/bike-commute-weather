@@ -35,7 +35,8 @@ export const BIKE = {
     // some wind and cloud; both come out at a riding feels-like of about 32°F. Red below about 24.
     cold:       { input: "rideFeels", curve: [[8, 100], [18, 85], [24, 60], [31, 30], [36, 15], [42, 0]],
                   reason: "feels {rideFeels:temp}" },
-    heat:       { input: "feels", curve: [[85, 0], [95, 50], [102, 100]],
+    // Tuned 2026-12-07: heat counts from 80°F feels-like (88°F was still "pleasant").
+    heat:       { input: "feels", curve: [[80, 0], [86, 30], [92, 50], [98, 75], [104, 100]],
                   reason: "feels {feels:temp}" },
     // Tuned 2026-12-06: steady wind annoying from 10 mph, 30 mph is crazy.
     wind:       { input: "wind", curve: [[8, 0], [10, 15], [15, 40], [20, 65], [25, 85], [30, 100]],

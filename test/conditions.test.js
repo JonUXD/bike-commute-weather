@@ -4,13 +4,14 @@ import { conditionsFor, windDrawing, outfitFor, SKIN } from "../js/conditions.js
 
 // A minimal scored window: only what conditionsFor reads.
 const NICE = { feels: 65, rideFeels: 65, wind: 4, gust: 6, precip: 0, snow: 0, f: { ice: 0 } };
-const win = (overrides = [{}], { color = "green", dark = false } = {}) =>
-  ({ hours: overrides.map(o => ({ ...NICE, ...o })), dark, band: { color } });
+const win = (overrides = [{}], { color = "green", dark = false, label = "" } = {}) =>
+  ({ hours: overrides.map(o => ({ ...NICE, ...o })), dark, band: { color, label } });
 const has = (c, ...names) => names.every(n => c.layers.includes(n));
 
-test("a nice green day: sun, smile, no weather layers", () => {
-  const c = conditionsFor(win());
+test("a nice sunny green day: sun, smile, no weather layers; no sun when cloudy", () => {
+  const c = conditionsFor(win([{ sunny: true }]));
   assert.deepEqual(c.layers, ["sun"]);
+  assert.deepEqual(conditionsFor(win([{ sunny: false }])).layers, []);
   assert.equal(c.face, "smile");
   assert.equal(c.summary, "Nice");
 });
@@ -62,7 +63,7 @@ test("hot: sun and sweat", () => {
 
 test("missing values do not crash or invent weather", () => {
   const c = conditionsFor(win([{ rideFeels: null, feels: null, wind: null, gust: null, precip: null }]));
-  assert.deepEqual(c.layers, ["sun"]);
+  assert.deepEqual(c.layers, []);
 });
 
 test("a high chance of rain with none forecast says 'maybe rain'", () => {
@@ -105,4 +106,10 @@ test("face colour: blue when cold, red when hot, plain in between", () => {
   assert.equal(conditionsFor(win([{ rideFeels: 35 }])).skin, SKIN.cool);
   assert.equal(conditionsFor(win([{ rideFeels: 65 }])).skin, null);
   assert.equal(conditionsFor(win([{ rideFeels: 95, feels: 95 }])).skin, SKIN.hot);
+});
+
+test("the label also follows the temperature", () => {
+  assert.equal(conditionsFor(win([{ rideFeels: 33 }], { color: "green", label: "Pleasant, almost suspicious" })).label, "Crisp but fine");
+  assert.equal(conditionsFor(win([{ rideFeels: 60 }], { color: "green", label: "Butter smooth" })).label, "Butter smooth");
+  assert.equal(conditionsFor(win([{ rideFeels: 92, feels: 92 }], { color: "yellow", label: "x" })).label, "Sweaty business");
 });

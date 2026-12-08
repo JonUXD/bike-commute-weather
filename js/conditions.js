@@ -62,6 +62,14 @@ export function outfitFor(feels, { rain = false, sun = false } = {}) {
 }
 
 const FACE = { green: "smile", yellow: "neutral", red: "grimace" };
+
+// The funny label: the verdict colour plus whether the ride is cold, nice or hot. On a nice
+// day the profile's band labels are used (they have more steps); cold and hot get their own.
+export const LABELS = {
+  cold: { green: "Crisp but fine", yellow: "Character building", red: "Stay home, legend" },
+  hot:  { green: "Warm but fine",  yellow: "Sweaty business",    red: "Oven mode, stay home" },
+};
+const FEEL = { freezing: "cold", cold: "cold", cool: "cold", nice: "nice", warm: "hot", hot: "hot" };
 // Face colour by temperature: blue when cold, red when hot. The expression still follows the verdict.
 export const SKIN = { freezing: "#a9c6ee", cold: "#c6daf4", cool: "#e0eaf8", warm: "#fbd9c8", hot: "#f3ad97" };
 
@@ -104,7 +112,7 @@ export function conditionsFor(w, buckets = BUCKETS) {
   if (w.dark) { layers.add("dark"); layers.delete("sun"); }
   if (rain.name !== "dry" || snow) layers.delete("sun");
   const sunny = hrs.some(h => h.sunny);
-  if (!w.dark && !layers.has("sun") && rain.name === "dry" && !snow && (sunny || w.band.color === "green")) layers.add("sun");
+  if (!w.dark && !layers.has("sun") && rain.name === "dry" && !snow && sunny) layers.add("sun");   // only real sunshine
 
   // Text version, so the picture is never the only way to read it: "Freezing, windy and dark".
   const words = [];
@@ -133,6 +141,7 @@ export function conditionsFor(w, buckets = BUCKETS) {
     color: w.band.color,
     outfit,
     skin: SKIN[temp?.name] || null,
+    label: LABELS[FEEL[temp?.name]]?.[w.band.color] || w.band.label,
     summary: summary[0].toUpperCase() + summary.slice(1),
   };
 }

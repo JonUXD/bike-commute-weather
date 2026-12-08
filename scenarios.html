@@ -146,7 +146,7 @@ function card([name, weather, before, when = "am"], rider, animate) {
     ${cyclistSVG({ ...c, rider, lite: !animate, back: when === "pm", label: `${name}: ${c.summary}` })}
     <figcaption>
       <div class="name">${name}${when === "pm" ? " (5-8pm)" : ""}</div>
-      <div class="score"><span class="n ${w.band.color}">${w.penalty}</span><span>${w.band.label}</span></div>
+      <div class="score"><span class="n ${w.band.color}">${w.penalty}</span><span>${c.label}</span></div>
       <div class="why"><b>${c.summary}</b>: ${reasons}${before ? " (rain earlier)" : ""}</div>
       <div class="in">${describe(weather)}</div>
     </figcaption>

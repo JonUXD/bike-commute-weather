@@ -175,14 +175,14 @@ function situationHTML(sit, tabsByDate) {
   return `<figure class="sit ${sit.done ? "done" : ""}">
     <button type="button" class="flip" aria-pressed="false" aria-label="${RIDE_NAME[sit.ride]}: show the numbers">
       <span class="face front">${cyclistSVG({ ...c, rider: cfg.rider, back: sit.ride === "home",
-                   label: `${RIDE_NAME[sit.ride]}: ${c.summary}. ${w.band.label}.` })}</span>
+                   label: `${RIDE_NAME[sit.ride]}: ${c.summary}. ${c.label}.` })}</span>
       <span class="face back">${statsHTML(w, sit.date, cfg.units)}</span>
     </button>
     <figcaption>
       <div class="ride">${RIDE_NAME[sit.ride]}</div>
       <div class="when">${when}</div>
       <div class="score">${tempHTML(w, cfg.units)}</div>
-      <div class="l">${w.band.label}</div>
+      <div class="l">${c.label}</div>
       <div class="what"><b>${c.summary}</b>: ${reasons}${missing}</div>
       ${tab?.rough ? '<span class="tag">rough guess</span>' : ""}
     </figcaption>
@@ -198,7 +198,7 @@ function miniHTML(sit) {
   const c = conditionsFor(w);
   return `<div class="mini ${sit.done ? "done" : ""}">
     ${cyclistSVG({ ...c, rider: cfg.rider, lite: true, back: sit.ride === "home",
-                   label: `${RIDE_NAME[sit.ride]}: ${c.summary}. ${w.band.label}.` })}
+                   label: `${RIDE_NAME[sit.ride]}: ${c.summary}. ${c.label}.` })}
     <div class="mini-cap">${tempHTML(w, cfg.units)} ${RIDE_NAME[sit.ride]}
       <div class="mini-what">${c.summary}</div></div>
   </div>`;
@@ -216,7 +216,7 @@ function cellHTML(sit, tab, isNext) {
   const cls = ["cell", sit.done ? "done" : "", isNext ? "next" : ""].filter(Boolean).join(" ");
   if (!w) return `<div class="${cls}">no data</div>`;
   const c = conditionsFor(w);
-  const label = `${tab.name}, ${RIDE_NAME[sit.ride]} ${hh(start)}-${hh(end)}: ${w.band.label}. ${c.summary}`;
+  const label = `${tab.name}, ${RIDE_NAME[sit.ride]} ${hh(start)}-${hh(end)}: ${c.label}. ${c.summary}`;
   return `<div class="${cls}">
     ${isNext ? '<span class="next-note">next ride</span>' : ""}
     <button type="button" class="flip" aria-pressed="false" aria-label="${label}. Tap to show the numbers">
