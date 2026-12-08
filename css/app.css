@@ -152,7 +152,7 @@ form input, form select { padding: 5px 10px; border-radius: var(--wobbly2); }
 /* Each day is its own column box; subgrid keeps the header, going and coming back rows
    lined up across all the columns and the row labels on the left. */
 .cal { display: grid; grid-template-columns: max-content repeat(var(--days), minmax(0, 1fr));
-       grid-template-rows: auto auto auto; column-gap: 12px; margin-top: 8px; }
+       grid-template-rows: auto auto auto; column-gap: 12px; margin-top: 28px; }
 .labels, .daycol { grid-row: 1 / span 3; display: grid; grid-template-rows: subgrid; row-gap: 12px; }
 .daycol { padding: 6px 6px 10px; border: 2px dashed var(--faint); border-radius: var(--wobbly2); }
 .daycol:nth-child(odd) { border-radius: var(--wobbly); }
