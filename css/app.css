@@ -36,12 +36,18 @@ a { color: inherit; }
 button, input, select { font: inherit; color: inherit; }
 
 /* ---------- header ---------- */
-.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-h1 { font-size: 38px; line-height: 1; margin: 0; letter-spacing: .5px; }
+.top { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 12px; }
+h1 { font-size: 34px; line-height: 1; margin: 0; letter-spacing: .5px; }
+.top .units { margin-left: auto; }
+.where { box-shadow: none; padding: 3px 12px; font-size: 18px; }
+.where .change { color: var(--pencil); text-decoration: underline; margin-left: 4px; }
+.where[aria-expanded="true"] .change { text-decoration: none; }
+#status { color: var(--pencil); font-size: 15px; }
+.legend { font-size: 16px; color: var(--pencil); margin-left: 10px; font-weight: normal; white-space: nowrap; }
+.legend .hl { color: var(--ink); }
 /* a pencil squiggle under the title */
-h1::after { content: ""; display: block; height: 10px; margin-top: 4px;
+h1::after { content: ""; display: block; height: 8px; margin-top: 2px;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 10'%3E%3Cpath d='M2 6 C30 1 50 9 80 5 S140 2 198 6' fill='none' stroke='%232b2b2b' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") left / 100% 100% no-repeat; }
-.sub { color: var(--pencil); margin: 8px 0 16px; font-size: 17px; }
 
 /* ---------- sketchy boxes and buttons ---------- */
 .box, .sit, .mini, button, .search input, form input, form select, #results {
@@ -61,7 +67,6 @@ button:focus-visible, .day:focus-visible, input:focus-visible { outline: 3px das
 .units button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
 
 /* ---------- place ---------- */
-.where { font-size: 21px; }
 .search { display: flex; gap: 10px; margin-top: 10px; }
 .search input { flex: 1; min-width: 0; padding: 7px 12px; border-radius: var(--wobbly2); }
 #results { list-style: none; margin: 8px 0 0; padding: 4px 0; }
@@ -74,7 +79,6 @@ form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10p
 form label { font-size: 16px; color: var(--pencil); display: flex; flex-direction: column; gap: 3px; }
 form input, form select { padding: 5px 10px; border-radius: var(--wobbly2); }
 
-#status { color: var(--pencil); font-size: 16px; margin: 0 0 6px; }
 
 /* ---------- the big pair ---------- */
 .pair-title { font-size: 30px; font-weight: normal; margin: 6px 0 12px; line-height: 1.1; }
