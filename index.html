@@ -259,7 +259,7 @@ function render() {
   const tabs = dayTabs([...new Set(scored.map(h => h.date))], now.date);
   const tabsByDate = Object.fromEntries(tabs.map(t => [t.date, t]));
   if (WIDE.matches) {   // desktop: the week is the page
-    $("days").innerHTML = `<h2 class="week-title">This week</h2>${calendarHTML(calendarDays(tabs, now, cfg), now, cfg)}`;
+    $("days").innerHTML = `<h2 class="sr-only">This week</h2>${calendarHTML(calendarDays(tabs, now, cfg), now, cfg)}`;
     return;
   }
   // phone: the next two rides big, then the rest of the week

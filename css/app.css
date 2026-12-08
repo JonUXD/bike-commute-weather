@@ -229,3 +229,6 @@ footer { color: var(--pencil); font-size: 15px; margin-top: 28px; }
   .face { transition: none; }
   button:active { transform: none; }
 }
+
+/* Read out by screen readers, not shown. */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
