@@ -70,7 +70,7 @@ setTimeout(() => {
 // ES modules do not load from file://, so serve the folder: python3 -m http.server
 import { scoreAll, scoreWindow } from "./js/scoring.js";
 import { BIKE } from "./js/profiles.js";
-import { localNow, defaultSituations, daySituations, dayTabs, weekDays, pairTitle } from "./js/view.js";
+import { localNow, defaultSituations, daySituations, dayTabs, weekDays, pairTitle, calendarDays, nextRide } from "./js/view.js";
 import { conditionsFor } from "./js/conditions.js";
 import { cyclistSVG } from "./js/cyclist.js";
 import { UNITS, tempNum, speedNum, rainNum, compass } from "./js/units.js";
@@ -99,7 +99,7 @@ async function fetchForecast(cfg) {
     hourly: "temperature_2m,apparent_temperature,precipitation_probability,precipitation,snowfall,wind_speed_10m,wind_gusts_10m,wind_direction_10m,relative_humidity_2m,cloud_cover,is_day",
     daily: "sunrise,sunset",
     temperature_unit: "fahrenheit", wind_speed_unit: "mph", precipitation_unit: "inch",
-    timezone: "auto", past_days: 1, forecast_days: 7,
+    timezone: "auto", past_days: 1, forecast_days: 8,   // 8 so the calendar always has 7 days
   });
   const res = await fetch(url);
   if (!res.ok) throw new Error("Open-Meteo said " + res.status);
@@ -197,36 +197,48 @@ function miniHTML(sit) {
   </div>`;
 }
 
-// Wide screens: the whole week as a calendar. Days across, going on the top row, coming back
-// on the bottom row. Finished rides are faded, the rides shown big at the top are outlined.
+// Wide screens: the week is the whole page, as a calendar. One column per day (weekends
+// shaded), going on the top row, coming back on the bottom row. Tap a cell to flip it to its
+// numbers. Finished rides are faded; the next ride gets a sticky note.
 const WIDE = matchMedia("(min-width: 1000px)");
 
-function cellHTML(sit, tab, onTop) {
+function cellHTML(sit, tab, isNext) {
   const { scored, cfg } = state;
   const [start, end] = windowOf(sit, cfg);
   const w = scoreWindow(scored, sit.date, start, end, PROFILE, cfg.units);
-  const cls = ["cell", tab.weekend ? "weekend" : "", sit.done ? "done" : "", onTop ? "next" : ""].filter(Boolean).join(" ");
+  const cls = ["cell", sit.done ? "done" : "", isNext ? "next" : ""].filter(Boolean).join(" ");
   if (!w) return `<div class="${cls}">no data</div>`;
   const c = conditionsFor(w);
-  return `<div class="${cls}" data-date="${sit.date}" role="button" tabindex="0"
-      aria-label="${tab.name}, ${RIDE_NAME[sit.ride]}: ${w.penalty}, ${w.band.label}. ${c.summary}. Show this day big.">
-    ${cyclistSVG({ ...c, rider: cfg.rider, lite: true, back: sit.ride === "home", label: "" })}
+  const label = `${tab.name}, ${RIDE_NAME[sit.ride]} ${hh(start)}-${hh(end)}: ${w.penalty}, ${w.band.label}. ${c.summary}`;
+  return `<div class="${cls}">
+    ${isNext ? '<span class="next-note">next ride</span>' : ""}
+    <button type="button" class="flip" aria-pressed="false" aria-label="${label}. Tap to show the numbers">
+      <span class="face front">${cyclistSVG({ ...c, rider: cfg.rider, lite: true, back: sit.ride === "home", label: "" })}</span>
+      <span class="face back">${statsHTML(w, sit.date, cfg.units)}</span>
+    </button>
     <div class="cell-cap"><span class="n hl ${w.band.color}">${w.penalty}</span>
       <span class="cell-what">${c.summary}</span></div>
   </div>`;
 }
 
-function calendarHTML(tabs, shownOnTop, now, cfg) {
-  const onTop = s => shownOnTop.some(x => x.date === s.date && x.ride === s.ride);
-  const head = tabs.map(t => `<div class="dh ${t.weekend ? "weekend" : ""}">
-      <span class="wd">${t.weekday}</span><span class="dn">${t.day}</span>
-      <small>${t.name === "Today" || t.name === "Tomorrow" ? t.name : t.rough ? "rough guess" : "&nbsp;"}</small>
-    </div>`).join("");
-  const row = (ride, i) => `<div class="rowlabel">${RIDE_NAME[ride]}</div>` + tabs.map(t => {
-    const sit = daySituations(t.date, now, cfg)[i];
-    return cellHTML(sit, t, onTop(sit));
+function calendarHTML(days, now, cfg) {
+  const next = nextRide(days, now, cfg);
+  const isNext = s => next && s.date === next.date && s.ride === next.ride;
+  const cols = days.map(t => {
+    const [am, pm] = daySituations(t.date, now, cfg);
+    return `<div class="daycol ${t.weekend ? "weekend" : ""} ${t.date === now.date ? "today" : ""}">
+      <div class="dh"><span class="wd">${t.weekday}</span><span class="dn">${t.day}</span>
+        <small>${t.name === "Today" || t.name === "Tomorrow" ? t.name : t.rough ? "rough guess" : "&nbsp;"}</small></div>
+      ${cellHTML(am, t, isNext(am))}
+      ${cellHTML(pm, t, isNext(pm))}
+    </div>`;
   }).join("");
-  return `<div class="cal" style="--days:${tabs.length}"><div></div>${head}${row("in", 0)}${row("home", 1)}</div>`;
+  return `<div class="cal" style="--days:${days.length}">
+    <div class="labels"><div></div>
+      <div class="rowlabel">→ Going<small>${hh(cfg.amStart)}-${hh(cfg.amEnd)}</small></div>
+      <div class="rowlabel">← Coming back<small>${hh(cfg.pmStart)}-${hh(cfg.pmEnd)}</small></div></div>
+    ${cols}
+  </div>`;
 }
 
 function render() {
@@ -234,8 +246,13 @@ function render() {
   const now = localNow(raw.utc_offset_seconds);
   const tabs = dayTabs([...new Set(scored.map(h => h.date))], now.date);
   const tabsByDate = Object.fromEntries(tabs.map(t => [t.date, t]));
+  if (WIDE.matches) {   // desktop: the week is the page
+    $("days").innerHTML = `<h2 class="week-title">This week</h2>${calendarHTML(calendarDays(tabs, now, cfg), now, cfg)}`;
+    return;
+  }
+  // phone: the next two rides big, then the rest of the week
   const sits = picked ? daySituations(picked, now, cfg) : defaultSituations(now, cfg);
-  const week = WIDE.matches ? "" : weekDays(tabs, sits, now, cfg).map(t => {
+  const week = weekDays(tabs, sits, now, cfg).map(t => {
     const [am, pm] = daySituations(t.date, now, cfg);
     return `<div class="day ${t.date === picked ? "picked" : ""}" data-date="${t.date}" role="button" tabindex="0"
         aria-label="Show ${t.name} big">
@@ -247,9 +264,8 @@ function render() {
     ${picked ? '<button type="button" class="back-to" data-date="">← Back to the next rides</button>' : ""}
     <h2 class="pair-title"><span>${picked ? "Picked day" : "Next rides"}</span> ${pairTitle(sits, now.date)}</h2>
     <div class="windows">${sits.map(s => situationHTML(s, tabsByDate)).join("")}</div>
-    ${WIDE.matches
-      ? `<h2 class="week-title">This week</h2>${calendarHTML(tabs, sits, now, cfg)}`
-      : `<h2 class="week-title">Rest of the week</h2><div class="week">${week}</div>`}`;
+    <h2 class="week-title">Rest of the week</h2>
+    <div class="week">${week}</div>`;
 }
 WIDE.addEventListener("change", () => state && render());   // e.g. resizing the window
 

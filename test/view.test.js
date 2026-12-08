@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { localNow, addDays, defaultSituations, daySituations, dayTabs, weekDays, pairTitle } from "../js/view.js";
+import { localNow, addDays, defaultSituations, daySituations, dayTabs, weekDays, pairTitle, calendarDays, nextRide } from "../js/view.js";
 
 const CFG = { amStart: 7, amEnd: 8, pmStart: 17, pmEnd: 20 };
 const at = hour => ({ date: "2026-12-07", hour });
@@ -75,4 +75,17 @@ test("days know their short name, date and whether it is the weekend", () => {
   const tabs = dayTabs(["2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14"], "2026-12-11");
   assert.deepEqual(tabs.map(t => `${t.weekday} ${t.day}${t.weekend ? " weekend" : ""}`),
     ["Fri 11", "Sat 12 weekend", "Sun 13 weekend", "Mon 14"]);
+});
+
+test("calendar: starts at the first day with a ride still to come; marks the next ride", () => {
+  const dates = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14"];
+  const at = hour => {
+    const now = { date: "2026-12-07", hour };
+    const days = calendarDays(dayTabs(dates, now.date), now, CFG);
+    const next = nextRide(days, now, CFG);
+    return [days[0].weekday, days.length, `${next.date.slice(8)} ${next.ride}`];
+  };
+  assert.deepEqual(at(6), ["Mon", 7, "07 in"]);       // morning ride still ahead
+  assert.deepEqual(at(12), ["Mon", 7, "07 home"]);    // ride home still ahead
+  assert.deepEqual(at(21), ["Tue", 7, "08 in"]);      // today is over: the week starts tomorrow
 });

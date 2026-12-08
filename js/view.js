@@ -80,3 +80,18 @@ export function pairTitle(situations, today) {
     : new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
   return `${name}, ${prettyDate(d).replace(/^\w+, /, "")}`;
 }
+
+// The calendar (wide screens): n days, starting at the first day that still has a ride to come
+// (after tonight's ride is over, today drops off and the week starts tomorrow).
+export function calendarDays(tabs, now, cfg, n = 7) {
+  return tabs.filter(t => daySituations(t.date, now, cfg).some(s => !s.done)).slice(0, n);
+}
+
+// The very next ride that is not over yet: { date, ride } or null.
+export function nextRide(days, now, cfg) {
+  for (const t of days) {
+    const s = daySituations(t.date, now, cfg).find(x => !x.done);
+    if (s) return s;
+  }
+  return null;
+}
