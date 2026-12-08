@@ -137,7 +137,8 @@ form input, form select { padding: 5px 10px; border-radius: var(--wobbly2); }
 .mini:nth-child(2) { border-radius: var(--wobbly2); }
 .mini.done { opacity: .45; }
 .mini-cap { padding: 6px 2px 0; font-size: 17px; line-height: 1.15; }
-.mini-cap .n { font-size: 26px; }
+.mini-top { padding: 0 2px 6px; font-size: 17px; line-height: 1.15; }
+.mini-top .n { font-size: 26px; }
 .mini-what { color: var(--pencil); font-size: 15px; }
 
 /* ---------- the week as a calendar (wide screens) ---------- */
@@ -162,8 +163,9 @@ form input, form select { padding: 5px 10px; border-radius: var(--wobbly2); }
 .cell { position: relative; background: var(--sheet); border: 2px solid var(--ink); border-radius: var(--wobbly); padding: 5px; min-width: 0; }
 .cell.done { opacity: .45; }
 .cell.next { box-shadow: 4px 5px 0 var(--ink); }
+.cell-top { padding: 0 2px 5px; line-height: 1.1; }
+.cell-top .n { font-size: 26px; }
 .cell-cap { padding: 5px 2px 0; line-height: 1.1; }
-.cell-cap .n { font-size: 26px; }
 .cell-what { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
              font-size: 15px; color: var(--pencil); margin-top: 3px; min-height: 2.2em; }
 /* the "you are here" sticky note on the next ride */

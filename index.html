@@ -198,11 +198,13 @@ function miniHTML(sit) {
   const w = scoreWindow(scored, sit.date, start, end, PROFILE, cfg.units);
   if (!w) return `<div class="mini none"><div class="mini-cap">${RIDE_NAME[sit.ride]} –</div></div>`;
   const c = conditionsFor(w);
+  // temperature and summary on top, the picture, then what to wear
   return `<div class="mini ${sit.done ? "done" : ""}">
+    <div class="mini-top">${RIDE_NAME[sit.ride]}<br>${tempHTML(w, cfg.units)}
+      <div class="mini-what">${c.summary}</div></div>
     ${cyclistSVG({ ...c, rider: cfg.rider, lite: true, back: sit.ride === "home",
                    label: `${RIDE_NAME[sit.ride]}: ${c.summary}. ${c.label}.` })}
-    <div class="mini-cap">${tempHTML(w, cfg.units)} ${RIDE_NAME[sit.ride]}
-      <div class="mini-what">${c.summary}</div><div class="mini-what">👕 ${c.wear}</div></div>
+    <div class="mini-cap"><div class="mini-what">👕 ${c.wear}</div></div>
   </div>`;
 }
 
@@ -222,13 +224,12 @@ function cellHTML(sit, tab, isNext) {
   const label = `${tab.name}, ${RIDE_NAME[sit.ride]} ${hh(start)}-${hh(end)}: ${c.label}. ${c.summary}`;
   return `<div class="${cls}">
     ${isNext ? '<span class="next-note">next ride</span>' : ""}
+    <div class="cell-top">${tempHTML(w, cfg.units)}<span class="cell-what">${c.summary}</span></div>
     <button type="button" class="flip" aria-pressed="false" aria-label="${label}. Tap to show the numbers">
       <span class="face front">${cyclistSVG({ ...c, rider: cfg.rider, lite: true, back: sit.ride === "home", label: "" })}</span>
       <span class="face back">${statsHTML(w, sit.date, cfg.units)}</span>
     </button>
-    <div class="cell-cap">${tempHTML(w, cfg.units)}
-      <span class="cell-what">${c.summary}</span>
-      <span class="cell-wear">👕 ${c.wear}</span></div>
+    <div class="cell-cap"><span class="cell-wear">👕 ${c.wear}</span></div>
   </div>`;
 }
 
