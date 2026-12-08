@@ -15,6 +15,7 @@
     <button type="button" id="placeBtn" class="where" aria-expanded="false" aria-controls="placeBox">
       📍 <b id="placeName"></b> <span class="change">change</span></button>
     <span id="status">Loading forecast...</span>
+    <small class="legend"><span class="hl green">green</span> ride · <span class="hl yellow">yellow</span> think about it · <span class="hl red">red</span> stay home</small>
     <div class="units" role="group" aria-label="Units">
       <button type="button" data-units="imperial" aria-pressed="true">°F</button><button type="button" data-units="metric" aria-pressed="false">°C</button>
     </div>
@@ -212,7 +213,6 @@ function miniHTML(sit) {
 // shaded), going on the top row, coming back on the bottom row. Tap a cell to flip it to its
 // numbers. Finished rides are faded; the next ride gets a sticky note.
 const WIDE = matchMedia("(min-width: 1000px)");
-const LEGEND = `<small class="legend"><span class="hl green">green</span> ride · <span class="hl yellow">yellow</span> think about it · <span class="hl red">red</span> stay home</small>`;
 
 function cellHTML(sit, tab, isNext) {
   const { scored, cfg } = state;
@@ -259,7 +259,7 @@ function render() {
   const tabs = dayTabs([...new Set(scored.map(h => h.date))], now.date);
   const tabsByDate = Object.fromEntries(tabs.map(t => [t.date, t]));
   if (WIDE.matches) {   // desktop: the week is the page
-    $("days").innerHTML = `<h2 class="week-title">This week ${LEGEND}</h2>${calendarHTML(calendarDays(tabs, now, cfg), now, cfg)}`;
+    $("days").innerHTML = `<h2 class="week-title">This week</h2>${calendarHTML(calendarDays(tabs, now, cfg), now, cfg)}`;
     return;
   }
   // phone: the next two rides big, then the rest of the week
@@ -276,7 +276,7 @@ function render() {
     ${picked ? '<button type="button" class="back-to" data-date="">← Back to the next rides</button>' : ""}
     <h2 class="pair-title"><span>${picked ? "Picked day" : "Next rides"}</span> ${pairTitle(sits, now.date)}</h2>
     <div class="windows">${sits.map(s => situationHTML(s, tabsByDate)).join("")}</div>
-    <h2 class="week-title">Rest of the week ${LEGEND}</h2>
+    <h2 class="week-title">Rest of the week</h2>
     <div class="week">${week}</div>`;
 }
 WIDE.addEventListener("change", () => state && render());   // e.g. resizing the window

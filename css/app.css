@@ -39,11 +39,18 @@ button, input, select { font: inherit; color: inherit; }
 .top { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 12px; }
 h1 { font-size: 34px; line-height: 1; margin: 0; letter-spacing: .5px; }
 .top .units { margin-left: auto; }
+/* Narrow screens: °F/°C next to the title, then the place, then updated + colours. */
+@media (max-width: 700px) {
+  .top h1 { order: 0; }
+  .top .units { order: 1; }
+  .top > :not(h1):not(.units) { order: 2; }
+  .where { flex-basis: 100%; text-align: left; }
+}
 .where { box-shadow: none; padding: 3px 12px; font-size: 18px; }
 .where .change { color: var(--pencil); text-decoration: underline; margin-left: 4px; }
 .where[aria-expanded="true"] .change { text-decoration: none; }
 #status { color: var(--pencil); font-size: 15px; }
-.legend { font-size: 16px; color: var(--pencil); margin-left: 10px; font-weight: normal; white-space: nowrap; }
+.legend { font-size: 16px; color: var(--pencil); white-space: nowrap; }
 .legend .hl { color: var(--ink); }
 /* a pencil squiggle under the title */
 h1::after { content: ""; display: block; height: 8px; margin-top: 2px;
