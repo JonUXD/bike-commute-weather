@@ -3,7 +3,7 @@
 //
 // cyclistSVG({ layers, face, wind, color, rider, label })
 //   layers: names from conditions.js (scarf, gloves, breath, frost, redNose, wind, lean, rain,
-//           puddle, snow, ice, dark, sun, sweat)
+//           puddle, snow, ice, dark, sun, sweat, sweatHeavy)
 //   face:   "smile" | "neutral" | "grimace"     wind: animation speed (1 = normal)
 //   color:  "green" | "yellow" | "red"          rider: "woman" | "man"
 //   label:  text for screen readers
@@ -109,10 +109,6 @@ function staticLayers(o) {
   out.push(`<rect x="46" y="226" width="8" height="6" rx="1.5" fill="${L.has("dark") ? "#e04b3a" : PAPER}"/>`);  // rear light
   out.push(`<circle cx="208" cy="184" r="4.5" fill="${L.has("dark") ? "#ffe680" : PAPER}"/>`);                  // front lamp
 
-  if (L.has("frost")) {
-    out.push(`<g stroke="${BLUE}" stroke-width="1.6">${[[120,210],[176,186],[60,250],[244,226],[110,262],[34,270],[290,266]]
-      .map(([x, y]) => asterisk(x, y)).join("")}</g>`);
-  }
 
   // near leg
   out.push(limb("M144 166 L169 205 L161 252", 10, 5.5) + legWear([144, 166], [169, 205], [161, 252], false));
@@ -139,8 +135,6 @@ function staticLayers(o) {
     ? `<circle cx="210" cy="94" r="5" fill="#e07a6a"/>`
     : `<path d="M207 91 q6 3 0 7" stroke-width="2"/>`;
   const cheek = L.has("redNose") || L.has("sweat") ? `<circle cx="196" cy="99" r="4.5" fill="#e07a6a" opacity=".5" stroke="none"/>` : "";
-  const sweat = L.has("sweat")
-    ? `<path d="M152 62 q-5 8 0 10 q5 -2 0 -10 Z M214 64 q-4 7 0 9 q4 -2 0 -9 Z M146 92 q-4 7 0 9 q4 -2 0 -9 Z" fill="#cfe3f7" stroke="${BLUE}" stroke-width="1.4"/>` : "";
   const sideHair = woman
     ? `<path d="M150 84 C150 96 154 104 160 108" stroke="${HAIR}" stroke-width="5"/><path d="M196 75 q8 4 14 0" stroke="${HAIR}" stroke-width="4"/>`
     : `<path d="M151 76 l3 18" stroke="${HAIR}" stroke-width="5"/>`;
@@ -168,7 +162,6 @@ function staticLayers(o) {
                         <rect x="196" y="81" width="13" height="10" rx="4" fill="${INK}"/><path d="M194 86 h2 M180 86 l-12 -4" stroke-width="2"/>` : ""}
     <path d="M147 72 C144 40 200 30 213 64 C214 70 211 73 206 73 Z" fill="${PAPER}" stroke-width="2.8"/>
     <path d="M163 50 L168 60 M181 43 L182 54 M198 47 L196 57" stroke-width="1.8"/>
-    ${sweat}
     ${fit.neck !== "none" ? `<path d="M152 110 C162 118 176 118 186 108 L188 117 C178 127 160 127 150 119 Z" fill="${SCARF}"/>` : ""}
   </g>`);
 
@@ -217,6 +210,18 @@ function animatedLayers(o) {
     out.push([[250, 80], [214, 150], [272, 196]].map(([x, y], i) => `<g transform="translate(${x} ${y})"><path
       class="cy-gustline" style="animation-delay:${(-i * .45).toFixed(2)}s" d="M0 0 c14 -8 28 8 42 0 s28 -8 42 0"
       stroke="${INK}" stroke-width="3.2" fill="none" stroke-linecap="round"/></g>`).join(""));
+  }
+  if (L.has("sweat")) {   // big drops running down the face; more of them when it is hot
+    const drops = [[152, 78], [214, 74], [146, 100], [220, 100]].slice(0, L.has("sweatHeavy") ? 4 : 2);
+    out.push(`<g transform="translate(${shift("breath")})">` + drops.map(([x, y], i) => `<path class="cy-sweat"
+      style="animation-delay:${(-i * .55).toFixed(2)}s" d="M${x} ${y} q-10 15 0 19 q10 -4 0 -19 Z"
+      fill="#cfe3f7" stroke="${BLUE}" stroke-width="2"/>`).join("") + `</g>`);
+  }
+  if (L.has("frost")) {   // big ice crystals on and around the bike, sparkling
+    const star = (x, y, s) => `M${x - s} ${y} h${2 * s} M${x} ${y - s} v${2 * s} M${x - s * .7} ${y - s * .7} l${s * 1.4} ${s * 1.4} M${x + s * .7} ${y - s * .7} l${-s * 1.4} ${s * 1.4}`;
+    out.push([[120, 208, 10], [182, 186, 8], [58, 252, 11], [246, 224, 10], [106, 264, 8], [30, 200, 9], [292, 262, 11], [40, 120, 8], [270, 40, 9]]
+      .map(([x, y, s], i) => `<path class="cy-twinkle" style="animation-delay:${(-i * .37).toFixed(2)}s" d="${star(x, y, s)}"
+        stroke="${BLUE}" stroke-width="2.6" stroke-linecap="round" fill="none"/>`).join(""));
   }
   if (L.has("breath")) {
     out.push(`<g transform="translate(${shift("breath")})">` + ["", " cy-d2"].map(c => `<ellipse class="cy-breath${c}"

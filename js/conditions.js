@@ -13,8 +13,8 @@ export const BUCKETS = {
     { upTo: 31,  name: "cold",     layers: ["breath"] },
     { upTo: 42,  name: "cool",     layers: [] },
     { upTo: 79,  name: "nice",     layers: [] },
-    { upTo: 87,  name: "warm",     layers: ["sun"] },
-    { upTo: 999, name: "hot",      layers: ["sun", "sweat"] },
+    { upTo: 87,  name: "warm",     layers: ["sun", "sweat"] },
+    { upTo: 999, name: "hot",      layers: ["sun", "sweat", "sweatHeavy"] },
   ],
   // by the stronger of the steady wind and gusts / 1.5 (gusts run about 1.5x the steady wind).
   // These only name the wind and switch the layers on; how hard it blows in the picture

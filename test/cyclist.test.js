@@ -67,3 +67,11 @@ test("clothes: each slot draws its own item", () => {
   assert.ok(frame({ sunglasses: true }).includes('rx="4" fill'));
   assert.ok(frame({ hands: "mittens" }).includes('r="8.5"'));
 });
+
+test("sweat drops when warm (more when hot) and sparkling ice crystals when freezing", () => {
+  const drops = l => (svg({ layers: l }).match(/class="cy-sweat"/g) || []).length;
+  assert.equal(drops([]), 0);
+  assert.equal(drops(["sweat"]), 2);
+  assert.equal(drops(["sweat", "sweatHeavy"]), 4);
+  assert.ok(svg({ layers: ["frost"] }).includes("cy-twinkle"));
+});
