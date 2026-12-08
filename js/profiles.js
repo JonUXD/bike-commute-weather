@@ -47,9 +47,10 @@ export const BIKE = {
     gust:       { input: "gust", preceding: true, curve: [[15, 0], [20, 20], [25, 35], [30, 55], [38, 80], [45, 100]],
                   reason: "gusts {gust:speed}" },
     // Amount leads: heavy rain is red whatever the chance says.
-    // Tuned 2026-12-06 ("no rain at all"): steady drizzle is yellow, light rain is red.
+    // Tuned 2026-12-07 ("no rain at all"): any real rain is red, from about 0.15 mm (0.006 in)
+    // an hour. A trace below 0.08 mm (0.003 in) does not count.
     rain:       { input: "precip", preceding: true, group: "rain",
-                  curve: [[0.003, 0], [0.01, 35], [0.03, 55], [0.05, 70], [0.1, 90], [0.2, 100]],
+                  curve: [[0.003, 0], [0.006, 62], [0.02, 72], [0.05, 85], [0.1, 95], [0.2, 100]],
                   reason: "rain {precip:rain}" },
     // Chance alone can only make it yellow, never red.
     rainChance: { input: "pop", preceding: true, group: "rain", curve: [[10, 0], [30, 15], [60, 35], [90, 50], [100, 55]],
