@@ -46,13 +46,17 @@ export function daySituations(date, now, cfg) {
   ];
 }
 
-// Day tabs: Today, Tomorrow, then weekday names. From roughFrom days ahead, mark as rough guess.
+// Days from today on: name (Today, Tomorrow, then weekday), short weekday ("Sat"), day of the
+// month, weekend flag, and from roughFrom days ahead a "rough guess" flag.
 export function dayTabs(dates, today, roughFrom = 3) {
   return dates.filter(d => d >= today).map(date => {
     const ahead = Math.round((Date.parse(date) - Date.parse(today)) / 86400000);
+    const noon = new Date(date + "T12:00:00Z");
     const name = ahead === 0 ? "Today" : ahead === 1 ? "Tomorrow"
-      : new Date(date + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
-    return { date, name, rough: ahead >= roughFrom };
+      : noon.toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
+    const weekday = noon.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
+    return { date, name, weekday, day: noon.getUTCDate(), weekend: [0, 6].includes(noon.getUTCDay()),
+             rough: ahead >= roughFrom };
   });
 }
 

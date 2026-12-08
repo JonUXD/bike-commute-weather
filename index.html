@@ -197,13 +197,45 @@ function miniHTML(sit) {
   </div>`;
 }
 
+// Wide screens: the whole week as a calendar. Days across, going on the top row, coming back
+// on the bottom row. Finished rides are faded, the rides shown big at the top are outlined.
+const WIDE = matchMedia("(min-width: 1000px)");
+
+function cellHTML(sit, tab, onTop) {
+  const { scored, cfg } = state;
+  const [start, end] = windowOf(sit, cfg);
+  const w = scoreWindow(scored, sit.date, start, end, PROFILE, cfg.units);
+  const cls = ["cell", tab.weekend ? "weekend" : "", sit.done ? "done" : "", onTop ? "next" : ""].filter(Boolean).join(" ");
+  if (!w) return `<div class="${cls}">no data</div>`;
+  const c = conditionsFor(w);
+  return `<div class="${cls}" data-date="${sit.date}" role="button" tabindex="0"
+      aria-label="${tab.name}, ${RIDE_NAME[sit.ride]}: ${w.penalty}, ${w.band.label}. ${c.summary}. Show this day big.">
+    ${cyclistSVG({ ...c, rider: cfg.rider, lite: true, back: sit.ride === "home", label: "" })}
+    <div class="cell-cap"><span class="n hl ${w.band.color}">${w.penalty}</span>
+      <span class="cell-what">${c.summary}</span></div>
+  </div>`;
+}
+
+function calendarHTML(tabs, shownOnTop, now, cfg) {
+  const onTop = s => shownOnTop.some(x => x.date === s.date && x.ride === s.ride);
+  const head = tabs.map(t => `<div class="dh ${t.weekend ? "weekend" : ""}">
+      <span class="wd">${t.weekday}</span><span class="dn">${t.day}</span>
+      <small>${t.name === "Today" || t.name === "Tomorrow" ? t.name : t.rough ? "rough guess" : "&nbsp;"}</small>
+    </div>`).join("");
+  const row = (ride, i) => `<div class="rowlabel">${RIDE_NAME[ride]}</div>` + tabs.map(t => {
+    const sit = daySituations(t.date, now, cfg)[i];
+    return cellHTML(sit, t, onTop(sit));
+  }).join("");
+  return `<div class="cal" style="--days:${tabs.length}"><div></div>${head}${row("in", 0)}${row("home", 1)}</div>`;
+}
+
 function render() {
   const { raw, scored, cfg, picked } = state;
   const now = localNow(raw.utc_offset_seconds);
   const tabs = dayTabs([...new Set(scored.map(h => h.date))], now.date);
   const tabsByDate = Object.fromEntries(tabs.map(t => [t.date, t]));
   const sits = picked ? daySituations(picked, now, cfg) : defaultSituations(now, cfg);
-  const week = weekDays(tabs, sits, now, cfg).map(t => {
+  const week = WIDE.matches ? "" : weekDays(tabs, sits, now, cfg).map(t => {
     const [am, pm] = daySituations(t.date, now, cfg);
     return `<div class="day ${t.date === picked ? "picked" : ""}" data-date="${t.date}" role="button" tabindex="0"
         aria-label="Show ${t.name} big">
@@ -215,9 +247,11 @@ function render() {
     ${picked ? '<button type="button" class="back-to" data-date="">← Back to the next rides</button>' : ""}
     <h2 class="pair-title"><span>${picked ? "Picked day" : "Next rides"}</span> ${pairTitle(sits, now.date)}</h2>
     <div class="windows">${sits.map(s => situationHTML(s, tabsByDate)).join("")}</div>
-    <h2 class="week-title">Rest of the week</h2>
-    <div class="week">${week}</div>`;
+    ${WIDE.matches
+      ? `<h2 class="week-title">This week</h2>${calendarHTML(tabs, sits, now, cfg)}`
+      : `<h2 class="week-title">Rest of the week</h2><div class="week">${week}</div>`}`;
 }
+WIDE.addEventListener("change", () => state && render());   // e.g. resizing the window
 
 $("days").addEventListener("click", e => {
   const flip = e.target.closest(".flip");
@@ -234,7 +268,7 @@ $("days").addEventListener("click", e => {
   if (state.picked) window.scrollTo({ top: $("days").offsetTop - 8, behavior: "smooth" });
 });
 $("days").addEventListener("keydown", e => {
-  if ((e.key === "Enter" || e.key === " ") && e.target.matches(".day[data-date]")) { e.preventDefault(); e.target.click(); }
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches('[data-date][role="button"]')) { e.preventDefault(); e.target.click(); }
 });
 
 async function run() {

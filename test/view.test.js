@@ -70,3 +70,9 @@ test("the top pair says which day it is about", () => {
   assert.equal(title(22.6), "Tomorrow, Dec 8");
   assert.equal(pairTitle(daySituations("2026-12-10", { date: "2026-12-07", hour: 9 }, CFG), "2026-12-07"), "Thursday, Dec 10");
 });
+
+test("days know their short name, date and whether it is the weekend", () => {
+  const tabs = dayTabs(["2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14"], "2026-12-11");
+  assert.deepEqual(tabs.map(t => `${t.weekday} ${t.day}${t.weekend ? " weekend" : ""}`),
+    ["Fri 11", "Sat 12 weekend", "Sun 13 weekend", "Mon 14"]);
+});
