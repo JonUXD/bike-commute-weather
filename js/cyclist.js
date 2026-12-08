@@ -189,7 +189,7 @@ function animatedLayers(o) {
   const L = new Set(o.layers), out = [];
   const shift = k => leanShift(o, k).join(" ");
   // These sit on top of the night tint, so at night they get pre-darkened colours to match.
-  const dark = L.has("dark"), hair = dark ? "#3a2e35" : HAIR, scarf = dark ? "#6e3a3f" : SCARF;
+  const dark = L.has("dark"), hair = dark ? "#4e3530" : HAIR, scarf = dark ? "#a34c40" : SCARF;
   if (o.rider !== "man") {   // ponytail out the back of the helmet, flaps faster with wind
     out.push(`<g transform="translate(${shift("hair")})"><path class="cy-flap"
       d="M151 76 C136 72 124 80 112 92 C122 92 136 90 151 86 Z" fill="${hair}" stroke="${INK}" stroke-width="2"
@@ -250,13 +250,13 @@ function animatedLayers(o) {
 // Moon and stars go on top of the tint so they stay bright.
 function night() {
   return `
-  <rect width="320" height="320" fill="#1d3466" opacity=".42" mask="url(#cy-night)"/>
+  <rect width="320" height="320" fill="#1d3466" opacity=".17" mask="url(#cy-night)"/>
   <path d="${CONE}" fill="url(#cy-cone)"/>
   <circle cx="${LAMP[0]}" cy="${LAMP[1]}" r="16" fill="url(#cy-glow)"/>
   <circle cx="50" cy="229" r="9" fill="#e04b3a" opacity=".35"/>
   <g filter="url(#cy-pencil)" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round">
     <path d="M58 38 a24 24 0 1 0 18 40 a19 19 0 1 1 -18 -40 Z" fill="#f6e7a6" stroke-width="2.4"/>
-    <g stroke="#f6e7a6">${[[112,36],[250,30],[292,66],[36,128],[270,110]].map(([x, y]) => asterisk(x, y, 3)).join("")}</g>
+    <g stroke="#c99a2e" stroke-width="2">${[[112,36],[250,30],[292,66],[36,128],[270,110]].map(([x, y]) => asterisk(x, y, 3)).join("")}</g>
   </g>`;
 }
 
