@@ -56,11 +56,17 @@ function staticLayers(o) {
   const L = new Set(o.layers), lean = leanOf(o), woman = o.rider !== "man", out = [];
   const fit = o.outfit || { top: "none", legs: "none", neck: L.has("scarf") ? "scarf" : "none",
                             hands: L.has("gloves") ? "gloves" : "none", head: "none" };
-  const top = CLOTH[fit.top], puffy = fit.top === "puffer", longArms = top && !["tshirt", "tank"].includes(fit.top);
-  // legs: pants colour the whole leg, shorts only the thigh
-  const legFill = (far) => fit.legs === "pants" ? (far ? CLOTH.farPants : CLOTH.pants) : PAPER;
-  const shorts = (hip, knee, far) => fit.legs === "shorts"
-    ? limb(`M${hip.join(" ")} L${along(hip, knee, .7)}`, far ? 12 : 14, far ? 8 : 10, far ? "#8a8a8a" : INK, far ? CLOTH.farPants : CLOTH.pants) : "";
+  const top = CLOTH[fit.top], puffy = fit.top === "puffer";
+  const skin = o.skin || PAPER;
+  // Clothes are real shapes: wider than the limb under them, so the skin shows where they end
+  // (wrist, ankle, below shorts and t-shirt sleeves). Pants stop above the shoe.
+  const legWear = (hip, knee, foot, far) => {
+    const line = far ? "#8a8a8a" : INK, fill = far ? CLOTH.farPants : CLOTH.pants;
+    if (fit.legs === "pants") return limb(`M${hip.join(" ")} L${knee.join(" ")} L${along(knee, foot, .8)}`, far ? 14 : 16, far ? 10 : 12, line, fill);
+    if (fit.legs === "shorts") return limb(`M${hip.join(" ")} L${along(hip, knee, .7)}`, far ? 16 : 18, far ? 12 : 14, line, fill);
+    return "";
+  };
+  const boots = o.outfit && fit.hands !== "none", trainers = o.outfit && !boots;
 
   // sky
   if (L.has("sun")) {
@@ -86,7 +92,7 @@ function staticLayers(o) {
   }
 
   // far leg (behind the bike)
-  out.push(limb("M140 168 L176 197 L141 230", 9, 5, "#8a8a8a", legFill(true)) + shorts([140, 168], [176, 197], true));
+  out.push(limb("M140 168 L176 197 L141 230", 9, 5, "#8a8a8a") + legWear([140, 168], [176, 197], [141, 230], true));
   out.push(`<path d="M132 232 l20 1 l-18 5 Z" fill="#8a8a8a" stroke="#8a8a8a"/>`);
 
   // bike: simple commuter (mudguards, upright bars), few lines so it reads small
@@ -109,8 +115,10 @@ function staticLayers(o) {
   }
 
   // near leg
-  out.push(limb("M144 166 L169 205 L161 252", 10, 5.5, INK, legFill(false)) + shorts([144, 166], [169, 205], false));
-  out.push(`<path d="M152 254 Q164 247 176 256 L153 259 Z" fill="${INK}"/>`);
+  out.push(limb("M144 166 L169 205 L161 252", 10, 5.5) + legWear([144, 166], [169, 205], [161, 252], false));
+  out.push(boots ? `<path d="M152 234 L168 236 L169 249 Q179 250 180 258 L151 260 Z" fill="#6b4a32" stroke-width="2.2"/>`
+    : trainers ? `<path d="M150 254 Q163 245 178 255 L151 260 Z" fill="${PAPER}" stroke-width="2.2"/><path d="M152 258 h25" stroke-width="2"/>`
+    : `<path d="M152 254 Q164 247 176 256 L153 259 Z" fill="${INK}"/>`);
 
   // upper body: one group so it can lean into the wind around the hip
   const face = o.face || "neutral";
@@ -138,20 +146,26 @@ function staticLayers(o) {
     : `<path d="M151 76 l3 18" stroke="${HAIR}" stroke-width="5"/>`;
   out.push(`<g transform="rotate(${lean} ${HIP[0]} ${HIP[1]})">
     ${puffy
-      ? `<path d="M126 176 C118 146 134 118 158 110 L184 116 C188 142 180 162 168 176 Z" fill="${top}"/>
-         <path d="M128 136 C146 134 166 134 184 132 M126 156 C144 154 164 154 180 152" stroke-width="1.6"/>`
-      : `<path d="M130 174 C126 146 140 124 158 116 L178 120 C180 142 172 160 162 174 Z" fill="${top || PAPER}"/>
+      ? `<path d="M124 178 C114 146 132 116 158 108 L186 114 C192 142 182 164 170 178 Z" fill="${top}"/>
+         <path d="M126 134 C146 131 168 131 188 129 M124 156 C144 153 166 153 184 151" stroke-width="1.6"/>
+         <path d="M147 170 C152 160 151 150 150 140" stroke-width="1.4"/>`
+      : top
+      ? `<path d="M127 177 C121 146 137 120 158 112 L181 116 C185 142 176 163 166 177 Z" fill="${top}"/>
+         <path d="M129 170 C142 174 154 174 166 171" stroke-width="1.6"/>`
+      : `<path d="M130 174 C126 146 140 124 158 116 L178 120 C180 142 172 160 162 174 Z" fill="${PAPER}"/>
          <path d="M150 140 l12 -2" stroke-width="1.4"/>`}
-    ${fit.top === "jacket" || fit.top === "raincoat" ? `<path d="M166 120 C168 140 164 158 156 172" stroke-width="1.6"/>` : ""}
-    <circle cx="180" cy="84" r="30" fill="${o.skin || PAPER}"/>
+    ${fit.top === "tank" ? `<path d="M156 113 Q166 130 180 117 Z" fill="${skin}" stroke-width="1.8"/>` : ""}
+    ${fit.top === "jacket" || fit.top === "raincoat"
+      ? `<path d="M168 120 C170 140 166 160 158 176" stroke-width="1.8"/>
+         <path d="M155 112 L163 125 L168 116 Z M169 116 L173 127 L181 118 Z" fill="${top}" stroke-width="2"/>
+         <path d="M140 150 l13 -1" stroke-width="1.6"/>` : ""}
+    <circle cx="180" cy="84" r="30" fill="${skin}"/>
     ${sideHair}
     ${fit.head === "earwarmer" ? `<path d="M160 70 C152 80 152 92 160 100" stroke="${INK}" stroke-width="12"/>
                                   <path d="M160 70 C152 80 152 92 160 100" stroke="${SCARF}" stroke-width="8"/>` : ""}
     ${eyes}${lashes}${nose}${mouth}${cheek}
     ${fit.sunglasses ? `<rect x="180" y="82" width="14" height="10" rx="4" fill="${INK}"/>
                         <rect x="196" y="81" width="13" height="10" rx="4" fill="${INK}"/><path d="M194 86 h2 M180 86 l-12 -4" stroke-width="2"/>` : ""}
-    ${fit.neck === "scarfUp" ? `<path d="M158 98 C176 100 198 98 218 92 L220 110 C200 122 176 124 156 114 Z" fill="${SCARF}"/>
-                                <path d="M176 102 l1 18 M192 101 l1 18 M206 98 l1 16" stroke-width="1.3"/>` : ""}
     <path d="M147 72 C144 40 200 30 213 64 C214 70 211 73 206 73 Z" fill="${PAPER}" stroke-width="2.8"/>
     <path d="M163 50 L168 60 M181 43 L182 54 M198 47 L196 57" stroke-width="1.8"/>
     ${sweat}
@@ -162,12 +176,17 @@ function staticLayers(o) {
   // shoulder and elbow move from upright (0°) towards their 10° lean positions
   const t = lean / 10, mix = (a, b) => +(a + (b - a) * t).toFixed(1);
   const [sx, sy, ex, ey] = [mix(166, 173), mix(128, 133), mix(176, 184), mix(152, 155)];
-  out.push(limb(`M${sx} ${sy} L${ex} ${ey} L206 169`, puffy ? 13 : 9, puffy ? 8.5 : 4.5, INK, longArms ? top : PAPER));
-  if (fit.top === "tshirt") out.push(`<path d="M${sx} ${sy} L${along([sx, sy], [ex, ey], .5)}" stroke="${top}" stroke-width="4.5"/>`);
+  const hand = [206, 169];
+  out.push(limb(`M${sx} ${sy} L${ex} ${ey} L${hand.join(" ")}`, 9, 4.5, INK, skin));
+  if (fit.top === "tshirt") out.push(limb(`M${sx} ${sy} L${along([sx, sy], [ex, ey], .55)}`, 17, 13, INK, top));
+  else if (top && fit.top !== "tank") {   // long sleeves end at the wrist
+    const w = puffy ? [20, 16] : [15, 11];
+    out.push(limb(`M${sx} ${sy} L${ex} ${ey} L${along([ex, ey], hand, .72)}`, w[0], w[1], INK, top));
+  }
   out.push({
     gloves:  `<circle cx="207" cy="169" r="6.5" fill="${INK}"/>`,
     mittens: `<circle cx="207" cy="169" r="8.5" fill="${SCARF}" stroke-width="2.2"/>`,
-  }[fit.hands] || `<circle cx="207" cy="169" r="4.5" fill="${o.skin || PAPER}"/>`);
+  }[fit.hands] || `<circle cx="207" cy="169" r="4.5" fill="${skin}"/>`);
 
   return out.join("\n");
 }

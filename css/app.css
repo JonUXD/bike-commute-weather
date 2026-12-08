@@ -177,6 +177,10 @@ form input, form select { padding: 5px 10px; border-radius: var(--wobbly2); }
   .stat .s, .foot { display: none; }
 }
 
+/* what to wear */
+.wear { margin-top: 6px; font-size: 17px; }
+.cell-wear { display: block; font-size: 14px; line-height: 1.15; margin-top: 4px; }
+
 /* fallback box when there is no data for a ride */
 .win { padding: 10px; }
 

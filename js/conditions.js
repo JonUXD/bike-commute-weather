@@ -40,11 +40,11 @@ export const BUCKETS = {
 // 12 mph, so it runs colder than the forecast's feels-like). One item per slot, so the
 // drawing only needs each item once and every mix comes for free.
 //   top: tank | tshirt | longsleeve | jacket | puffer      legs: shorts | pants
-//   hands: none | gloves | mittens                  neck: none | scarf | scarfUp (over the nose)
+//   hands: none | gloves | mittens                  neck: none | scarf
 //   head: none | earwarmer
 // Rain swaps the top for a rain jacket (unless it is puffer weather), sun adds sunglasses.
 export const OUTFIT = [
-  { upTo: 24,  top: "puffer",     legs: "pants",  hands: "mittens", neck: "scarfUp", head: "earwarmer" },
+  { upTo: 24,  top: "puffer",     legs: "pants",  hands: "mittens", neck: "scarf",   head: "earwarmer" },
   { upTo: 31,  top: "puffer",     legs: "pants",  hands: "gloves",  neck: "scarf",   head: "earwarmer" },
   { upTo: 39,  top: "jacket",     legs: "pants",  hands: "gloves",  neck: "scarf",   head: "none" },
   { upTo: 52,  top: "jacket",     legs: "pants",  hands: "none",    neck: "none",    head: "none" },
@@ -60,6 +60,18 @@ export function outfitFor(feels, { rain = false, sun = false } = {}) {
   if (rain && o.top !== "puffer") o.top = "raincoat";
   o.sunglasses = sun;
   return o;
+}
+
+// The outfit in words: "Winter jacket, long pants, mittens, scarf, ear warmer, boots".
+const WORDS = { tank: "tank top", tshirt: "t-shirt", longsleeve: "long sleeve top", jacket: "light jacket",
+  puffer: "winter jacket", raincoat: "rain jacket", shorts: "shorts", pants: "long pants", gloves: "gloves",
+  mittens: "warm mittens", scarf: "scarf", earwarmer: "ear warmer" };
+export function wearText(o) {
+  const items = [o.top, o.legs, o.hands, o.neck, o.head].map(k => WORDS[k]).filter(Boolean);
+  if (o.sunglasses) items.push("sunglasses");
+  if (o.hands !== "none") items.push("boots");
+  const s = items.join(", ");
+  return s[0].toUpperCase() + s.slice(1);
 }
 
 const FACE = { green: "smile", yellow: "neutral", red: "grimace" };
@@ -141,6 +153,7 @@ export function conditionsFor(w, buckets = BUCKETS) {
     gusty: wd.gusty,
     color: w.band.color,
     outfit,
+    wear: wearText(outfit),
     skin: SKIN[temp?.name] || null,
     label: LABELS[FEEL[temp?.name]]?.[w.band.color] || w.band.label,
     summary: summary[0].toUpperCase() + summary.slice(1),

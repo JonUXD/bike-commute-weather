@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { conditionsFor, windDrawing, outfitFor, SKIN } from "../js/conditions.js";
+import { conditionsFor, windDrawing, outfitFor, SKIN, wearText } from "../js/conditions.js";
 
 // A minimal scored window: only what conditionsFor reads.
 const NICE = { feels: 65, rideFeels: 65, wind: 4, gust: 6, precip: 0, snow: 0, f: { ice: 0 } };
@@ -91,7 +91,7 @@ test("dressed for the temperature, one item per slot", () => {
   assert.equal(wear(45), "jacket pants none none none");
   assert.equal(wear(35), "jacket pants gloves scarf none");
   assert.equal(wear(28), "puffer pants gloves scarf earwarmer");
-  assert.equal(wear(15), "puffer pants mittens scarfUp earwarmer");
+  assert.equal(wear(15), "puffer pants mittens scarf earwarmer");
 });
 
 test("rain swaps the top for a rain jacket (not in puffer weather); sun adds sunglasses", () => {
@@ -113,4 +113,10 @@ test("the label also follows the temperature", () => {
   assert.equal(conditionsFor(win([{ rideFeels: 33 }], { color: "green", label: "Pleasant, almost suspicious" })).label, "Crisp but fine");
   assert.equal(conditionsFor(win([{ rideFeels: 60 }], { color: "green", label: "Butter smooth" })).label, "Butter smooth");
   assert.equal(conditionsFor(win([{ rideFeels: 92, feels: 92 }], { color: "yellow", label: "x" })).label, "Sweaty business");
+});
+
+test("what to wear, in words", () => {
+  assert.equal(wearText(outfitFor(20)), "Winter jacket, long pants, warm mittens, scarf, ear warmer, boots");
+  assert.equal(wearText(outfitFor(90, { sun: true })), "Tank top, shorts, sunglasses");
+  assert.equal(wearText(outfitFor(55, { rain: true })), "Rain jacket, long pants");
 });

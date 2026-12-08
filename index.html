@@ -184,6 +184,7 @@ function situationHTML(sit, tabsByDate) {
       <div class="score">${tempHTML(w, cfg.units)}</div>
       <div class="l">${c.label}</div>
       <div class="what"><b>${c.summary}</b>: ${reasons}${missing}</div>
+      <div class="wear">👕 ${c.wear}</div>
       ${tab?.rough ? '<span class="tag">rough guess</span>' : ""}
     </figcaption>
   </figure>`;
@@ -200,7 +201,7 @@ function miniHTML(sit) {
     ${cyclistSVG({ ...c, rider: cfg.rider, lite: true, back: sit.ride === "home",
                    label: `${RIDE_NAME[sit.ride]}: ${c.summary}. ${c.label}.` })}
     <div class="mini-cap">${tempHTML(w, cfg.units)} ${RIDE_NAME[sit.ride]}
-      <div class="mini-what">${c.summary}</div></div>
+      <div class="mini-what">${c.summary}</div><div class="mini-what">👕 ${c.wear}</div></div>
   </div>`;
 }
 
@@ -224,7 +225,8 @@ function cellHTML(sit, tab, isNext) {
       <span class="face back">${statsHTML(w, sit.date, cfg.units)}</span>
     </button>
     <div class="cell-cap">${tempHTML(w, cfg.units)}
-      <span class="cell-what">${c.summary}</span></div>
+      <span class="cell-what">${c.summary}</span>
+      <span class="cell-wear">👕 ${c.wear}</span></div>
   </div>`;
 }
 
