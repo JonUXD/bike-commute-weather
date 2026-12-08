@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { conditionsFor, windDrawing, outfitFor } from "../js/conditions.js";
+import { conditionsFor, windDrawing, outfitFor, SKIN } from "../js/conditions.js";
 
 // A minimal scored window: only what conditionsFor reads.
 const NICE = { feels: 65, rideFeels: 65, wind: 4, gust: 6, precip: 0, snow: 0, f: { ice: 0 } };
@@ -98,4 +98,11 @@ test("rain swaps the top for a rain jacket (not in puffer weather); sun adds sun
   assert.equal(outfitFor(80, { sun: true }).sunglasses, true);
   const c = conditionsFor(win([{ rideFeels: 50, precip: 0.05 }]));
   assert.equal(c.outfit.top, "raincoat");
+});
+
+test("face colour: blue when cold, red when hot, plain in between", () => {
+  assert.equal(conditionsFor(win([{ rideFeels: 20 }])).skin, SKIN.freezing);
+  assert.equal(conditionsFor(win([{ rideFeels: 35 }])).skin, SKIN.cool);
+  assert.equal(conditionsFor(win([{ rideFeels: 65 }])).skin, null);
+  assert.equal(conditionsFor(win([{ rideFeels: 95, feels: 95 }])).skin, SKIN.hot);
 });

@@ -62,6 +62,8 @@ export function outfitFor(feels, { rain = false, sun = false } = {}) {
 }
 
 const FACE = { green: "smile", yellow: "neutral", red: "grimace" };
+// Face colour by temperature: blue when cold, red when hot. The expression still follows the verdict.
+export const SKIN = { freezing: "#a9c6ee", cold: "#c6daf4", cool: "#e0eaf8", warm: "#fbd9c8", hot: "#f3ad97" };
 
 // How the wind looks, straight from the numbers (mph):
 //   speed: animation speed (1 = normal), from about 0.5 when calm to 3 in a gale
@@ -130,6 +132,7 @@ export function conditionsFor(w, buckets = BUCKETS) {
     gusty: wd.gusty,
     color: w.band.color,
     outfit,
+    skin: SKIN[temp?.name] || null,
     summary: summary[0].toUpperCase() + summary.slice(1),
   };
 }

@@ -13,6 +13,7 @@
 //   gusty:  true = extra quick gust bursts
 //   outfit: { top, legs, hands, neck, head, sunglasses } from conditions.js outfitFor; without
 //           it the rider is drawn plain (only the scarf/gloves layers)
+//   skin:   face colour (e.g. blue when cold); default paper white
 //   lite:   true = no pencil flicker (one frame instead of three); the weather still moves.
 //           For the small week pictures.
 //
@@ -142,7 +143,7 @@ function staticLayers(o) {
       : `<path d="M130 174 C126 146 140 124 158 116 L178 120 C180 142 172 160 162 174 Z" fill="${top || PAPER}"/>
          <path d="M150 140 l12 -2" stroke-width="1.4"/>`}
     ${fit.top === "jacket" || fit.top === "raincoat" ? `<path d="M166 120 C168 140 164 158 156 172" stroke-width="1.6"/>` : ""}
-    <circle cx="180" cy="84" r="30" fill="${PAPER}"/>
+    <circle cx="180" cy="84" r="30" fill="${o.skin || PAPER}"/>
     ${sideHair}
     ${fit.head === "earwarmer" ? `<path d="M160 70 C152 80 152 92 160 100" stroke="${INK}" stroke-width="12"/>
                                   <path d="M160 70 C152 80 152 92 160 100" stroke="${SCARF}" stroke-width="8"/>` : ""}
@@ -166,7 +167,7 @@ function staticLayers(o) {
   out.push({
     gloves:  `<circle cx="207" cy="169" r="6.5" fill="${INK}"/>`,
     mittens: `<circle cx="207" cy="169" r="8.5" fill="${SCARF}" stroke-width="2.2"/>`,
-  }[fit.hands] || `<circle cx="207" cy="169" r="4.5" fill="${PAPER}"/>`);
+  }[fit.hands] || `<circle cx="207" cy="169" r="4.5" fill="${o.skin || PAPER}"/>`);
 
   return out.join("\n");
 }
