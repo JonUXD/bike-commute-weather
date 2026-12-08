@@ -187,7 +187,6 @@ function situationHTML(sit, tabsByDate) {
       <div class="l">${c.label}</div>
       <div class="what"><b>${c.summary}</b>: ${reasons}${missing}</div>
       <div class="wear">👕 ${c.wear}</div>
-      ${tab?.rough ? '<span class="tag">rough guess</span>' : ""}
     </figcaption>
   </figure>`;
 }
@@ -211,7 +210,7 @@ function miniHTML(sit) {
 
 // Wide screens: the week is the whole page, as a calendar. One column per day (weekends
 // shaded), going on the top row, coming back on the bottom row. Tap a cell to flip it to its
-// numbers. Finished rides are faded; the next ride gets a sticky note.
+// numbers. Finished rides are faded; the next ride has a heavier shadow.
 const WIDE = matchMedia("(min-width: 1000px)");
 
 function cellHTML(sit, tab, isNext) {
@@ -223,7 +222,6 @@ function cellHTML(sit, tab, isNext) {
   const c = conditionsFor(w);
   const label = `${tab.name}, ${RIDE_NAME[sit.ride]} ${hh(start)}-${hh(end)}: ${c.label}. ${c.summary}`;
   return `<div class="${cls}">
-    ${isNext ? '<span class="next-note">next ride</span>' : ""}
     <div class="cell-top">${tempHTML(w, cfg.units)}<span class="cell-what">${c.summary}</span></div>
     <button type="button" class="flip" aria-pressed="false" aria-label="${label}. Tap to show the numbers">
       <span class="face front">${cyclistSVG({ ...c, rider: cfg.rider, lite: true, back: sit.ride === "home", label: "" })}</span>
@@ -236,11 +234,13 @@ function cellHTML(sit, tab, isNext) {
 function calendarHTML(days, now, cfg) {
   const next = nextRide(days, now, cfg);
   const isNext = s => next && s.date === next.date && s.ride === next.ride;
-  const cols = days.map(t => {
+  const cols = days.map((t, i) => {
     const [am, pm] = daySituations(t.date, now, cfg);
+    // the month only on the first day and where it changes, like a paper calendar
+    const month = i === 0 || t.day === 1 ? `<small class="mo">${t.month}</small> ` : "";
     return `<div class="daycol ${t.weekend ? "weekend" : ""} ${t.date === now.date ? "today" : ""}">
-      <div class="dh"><span class="wd">${t.weekday}</span><span class="dn">${t.day}</span>
-        <small>${t.name === "Today" || t.name === "Tomorrow" ? t.name : t.rough ? "rough guess" : "&nbsp;"}</small></div>
+      <div class="dh"><span class="wd">${t.weekday}</span><span class="dn">${month}${t.day}</span>
+        <small>${t.name === "Today" || t.name === "Tomorrow" ? t.name : "&nbsp;"}</small></div>
       ${cellHTML(am, t, isNext(am))}
       ${cellHTML(pm, t, isNext(pm))}
     </div>`;
@@ -268,7 +268,7 @@ function render() {
     const [am, pm] = daySituations(t.date, now, cfg);
     return `<div class="day ${t.date === picked ? "picked" : ""}" data-date="${t.date}" role="button" tabindex="0"
         aria-label="Show ${t.name} big">
-      <div class="day-name">${t.name}${t.rough ? ' <span class="tag">rough guess</span>' : ""}</div>
+      <div class="day-name">${t.name}</div>
       <div class="minis">${miniHTML(am)}${miniHTML(pm)}</div>
     </div>`;
   }).join("");

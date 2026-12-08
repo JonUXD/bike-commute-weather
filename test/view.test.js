@@ -44,11 +44,11 @@ test("a picked day always shows its own pair, with past rides marked done", () =
   assert.deepEqual(show(daySituations("2026-12-09", at(21), CFG)), ["09 in", "09 home"]);
 });
 
-test("day tabs: Today, Tomorrow, weekdays, later days are rough guesses", () => {
+test("day tabs: Today, Tomorrow, then weekdays, with the month", () => {
   const dates = ["2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10"];
   const tabs = dayTabs(dates, "2026-12-07");
   assert.deepEqual(tabs.map(t => t.name), ["Today", "Tomorrow", "Wednesday", "Thursday"]);
-  assert.deepEqual(tabs.map(t => t.rough), [false, false, false, true]);
+  assert.deepEqual(tabs.map(t => t.month), ["Dec", "Dec", "Dec", "Dec"]);
 });
 
 test("week list: no repeats of the top, no days that are over", () => {

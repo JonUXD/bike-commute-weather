@@ -47,8 +47,8 @@ export function daySituations(date, now, cfg) {
 }
 
 // Days from today on: name (Today, Tomorrow, then weekday), short weekday ("Sat"), day of the
-// month, weekend flag, and from roughFrom days ahead a "rough guess" flag.
-export function dayTabs(dates, today, roughFrom = 3) {
+// month, short month ("Dec") and weekend flag.
+export function dayTabs(dates, today) {
   return dates.filter(d => d >= today).map(date => {
     const ahead = Math.round((Date.parse(date) - Date.parse(today)) / 86400000);
     const noon = new Date(date + "T12:00:00Z");
@@ -56,7 +56,7 @@ export function dayTabs(dates, today, roughFrom = 3) {
       : noon.toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
     const weekday = noon.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
     return { date, name, weekday, day: noon.getUTCDate(), weekend: [0, 6].includes(noon.getUTCDay()),
-             rough: ahead >= roughFrom };
+             month: noon.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" }) };
   });
 }
 
