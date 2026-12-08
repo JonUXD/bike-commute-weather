@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { conditionsFor, windDrawing } from "../js/conditions.js";
+import { conditionsFor, windDrawing, outfitFor } from "../js/conditions.js";
 
 // A minimal scored window: only what conditionsFor reads.
 const NICE = { feels: 65, rideFeels: 65, wind: 4, gust: 6, precip: 0, snow: 0, f: { ice: 0 } };
@@ -79,4 +79,23 @@ test("wind drawing follows the numbers", () => {
   assert.ok(gale.lines > breezy.lines && gale.lines <= 9);
   assert.equal(windDrawing(10, 30).gusty, true);    // gusts far above the steady wind
   assert.equal(windDrawing(20, 26).gusty, false);   // strong but steady
+});
+
+test("dressed for the temperature, one item per slot", () => {
+  const wear = f => { const o = outfitFor(f); return `${o.top} ${o.legs} ${o.hands} ${o.neck} ${o.head}`; };
+  assert.equal(wear(85), "tshirt shorts none none none");
+  assert.equal(wear(70), "tshirt pants none none none");
+  assert.equal(wear(58), "longsleeve pants none none none");
+  assert.equal(wear(45), "jacket pants none none none");
+  assert.equal(wear(35), "jacket pants gloves scarf none");
+  assert.equal(wear(28), "puffer pants gloves scarf earwarmer");
+  assert.equal(wear(15), "puffer pants mittens scarfUp earwarmer");
+});
+
+test("rain swaps the top for a rain jacket (not in puffer weather); sun adds sunglasses", () => {
+  assert.equal(outfitFor(50, { rain: true }).top, "raincoat");
+  assert.equal(outfitFor(20, { rain: true }).top, "puffer");
+  assert.equal(outfitFor(80, { sun: true }).sunglasses, true);
+  const c = conditionsFor(win([{ rideFeels: 50, precip: 0.05 }]));
+  assert.equal(c.outfit.top, "raincoat");
 });

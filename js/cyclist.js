@@ -11,6 +11,8 @@
 //   lean:   degrees the rider leans into the wind (default: 10 if the "lean" layer is on, else 0)
 //   windLines: how many wind lines (default 6 if the "wind" layer is on)
 //   gusty:  true = extra quick gust bursts
+//   outfit: { top, legs, hands, neck, head, sunglasses } from conditions.js outfitFor; without
+//           it the rider is drawn plain (only the scarf/gloves layers)
 //   lite:   true = no pencil flicker (one frame instead of three); the weather still moves.
 //           For the small week pictures.
 //
@@ -20,6 +22,9 @@
 // hair, breath) are live SVG on top, and they never touch a filter.
 
 const INK = "#2b2b2b", PAPER = "#fffdf8", BLUE = "#4a78c2", SCARF = "#c8553d", HAIR = "#5a3b2a";
+// Clothes colours. Shorts and pants share one colour; the two shirts share one too.
+const CLOTH = { tshirt: "#78a6cf", longsleeve: "#78a6cf", jacket: "#5f8a6a", puffer: "#e08a3c",
+                raincoat: "#f2c94c", pants: "#4b5d80", farPants: "#7f8aa3" };
 const WASH = { green: "#bfe0b0", yellow: "#f5dc8c", red: "#f2b6a8" };
 const BOIL_SEEDS = [[3, 5], [11, 8], [21, 13]];   // one [wobble, grain] pair per pencil frame
 
@@ -28,8 +33,9 @@ const LAMP = [208, 184];
 const CONE = "M208 184 L326 196 L326 300 L246 300 Z";
 
 // Outlined limb: thick ink stroke with a thinner paper stroke on top.
-const limb = (d, outer, inner, ink = INK) =>
-  `<path d="${d}" stroke="${ink}" stroke-width="${outer}"/><path d="${d}" stroke="${PAPER}" stroke-width="${inner}"/>`;
+const limb = (d, outer, inner, ink = INK, fill = PAPER) =>
+  `<path d="${d}" stroke="${ink}" stroke-width="${outer}"/><path d="${d}" stroke="${fill}" stroke-width="${inner}"/>`;
+const along = ([x1, y1], [x2, y2], t) => `${+(x1 + (x2 - x1) * t).toFixed(1)} ${+(y1 + (y2 - y1) * t).toFixed(1)}`;
 const asterisk = (x, y, s = 5) =>
   `<path d="M${x - s} ${y} h${2 * s} M${x - s * .6} ${y - s * .8} l${s * 1.2} ${s * 1.6} M${x + s * .6} ${y - s * .8} l${-s * 1.2} ${s * 1.6}"/>`;
 const escAttr = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -47,6 +53,13 @@ const WIND_SPOTS = [[236, 36], [262, 124], [226, 208], [280, 166], [58, 150], [9
 // ---------- static drawing (gets the pencil filter) ----------
 function staticLayers(o) {
   const L = new Set(o.layers), lean = leanOf(o), woman = o.rider !== "man", out = [];
+  const fit = o.outfit || { top: "none", legs: "none", neck: L.has("scarf") ? "scarf" : "none",
+                            hands: L.has("gloves") ? "gloves" : "none", head: "none" };
+  const top = CLOTH[fit.top], puffy = fit.top === "puffer", longArms = top && fit.top !== "tshirt";
+  // legs: pants colour the whole leg, shorts only the thigh
+  const legFill = (far) => fit.legs === "pants" ? (far ? CLOTH.farPants : CLOTH.pants) : PAPER;
+  const shorts = (hip, knee, far) => fit.legs === "shorts"
+    ? limb(`M${hip.join(" ")} L${along(hip, knee, .7)}`, far ? 12 : 14, far ? 8 : 10, far ? "#8a8a8a" : INK, far ? CLOTH.farPants : CLOTH.pants) : "";
 
   // sky
   if (L.has("sun")) {
@@ -72,7 +85,7 @@ function staticLayers(o) {
   }
 
   // far leg (behind the bike)
-  out.push(limb("M140 168 L176 197 L141 230", 9, 5, "#8a8a8a"));
+  out.push(limb("M140 168 L176 197 L141 230", 9, 5, "#8a8a8a", legFill(true)) + shorts([140, 168], [176, 197], true));
   out.push(`<path d="M132 232 l20 1 l-18 5 Z" fill="#8a8a8a" stroke="#8a8a8a"/>`);
 
   // bike: simple commuter (mudguards, upright bars), few lines so it reads small
@@ -95,7 +108,7 @@ function staticLayers(o) {
   }
 
   // near leg
-  out.push(limb("M144 166 L169 205 L161 252", 10, 5.5));
+  out.push(limb("M144 166 L169 205 L161 252", 10, 5.5, INK, legFill(false)) + shorts([144, 166], [169, 205], false));
   out.push(`<path d="M152 254 Q164 247 176 256 L153 259 Z" fill="${INK}"/>`);
 
   // upper body: one group so it can lean into the wind around the hip
@@ -111,7 +124,7 @@ function staticLayers(o) {
     neutral: `<path d="M186 103 q4 -3 8 0 t8 0" stroke-width="2"/>`,
     grimace: `<path d="M184 98 h20 v8 h-20 Z" fill="${PAPER}" stroke-width="2"/><path d="M189 98 v8 M194 98 v8 M199 98 v8 M184 102 h20" stroke-width="1.2"/>`,
   }[face];
-  const lashes = woman && face !== "grimace"
+  const lashes = woman && face !== "grimace" && !fit.sunglasses
     ? `<path d="M185 84 l-2 -3 M188 83 l0 -3 M199 83 l-1 -3 M202 83 l1 -3" stroke-width="1.4"/>` : "";
   const nose = L.has("redNose")
     ? `<circle cx="210" cy="94" r="5" fill="#e07a6a"/>`
@@ -123,24 +136,37 @@ function staticLayers(o) {
     ? `<path d="M150 84 C150 96 154 104 160 108" stroke="${HAIR}" stroke-width="5"/><path d="M196 75 q8 4 14 0" stroke="${HAIR}" stroke-width="4"/>`
     : `<path d="M151 76 l3 18" stroke="${HAIR}" stroke-width="5"/>`;
   out.push(`<g transform="rotate(${lean} ${HIP[0]} ${HIP[1]})">
-    <path d="M130 174 C126 146 140 124 158 116 L178 120 C180 142 172 160 162 174 Z" fill="${PAPER}"/>
-    <path d="M150 140 l12 -2" stroke-width="1.4"/>
+    ${puffy
+      ? `<path d="M126 176 C118 146 134 118 158 110 L184 116 C188 142 180 162 168 176 Z" fill="${top}"/>
+         <path d="M128 136 C146 134 166 134 184 132 M126 156 C144 154 164 154 180 152" stroke-width="1.6"/>`
+      : `<path d="M130 174 C126 146 140 124 158 116 L178 120 C180 142 172 160 162 174 Z" fill="${top || PAPER}"/>
+         <path d="M150 140 l12 -2" stroke-width="1.4"/>`}
+    ${fit.top === "jacket" || fit.top === "raincoat" ? `<path d="M166 120 C168 140 164 158 156 172" stroke-width="1.6"/>` : ""}
     <circle cx="180" cy="84" r="30" fill="${PAPER}"/>
-    ${sideHair}${eyes}${lashes}${nose}${mouth}${cheek}
+    ${sideHair}
+    ${fit.head === "earwarmer" ? `<path d="M160 70 C152 80 152 92 160 100" stroke="${INK}" stroke-width="12"/>
+                                  <path d="M160 70 C152 80 152 92 160 100" stroke="${SCARF}" stroke-width="8"/>` : ""}
+    ${eyes}${lashes}${nose}${mouth}${cheek}
+    ${fit.sunglasses ? `<rect x="180" y="82" width="14" height="10" rx="4" fill="${INK}"/>
+                        <rect x="196" y="81" width="13" height="10" rx="4" fill="${INK}"/><path d="M194 86 h2 M180 86 l-12 -4" stroke-width="2"/>` : ""}
+    ${fit.neck === "scarfUp" ? `<path d="M158 98 C176 100 198 98 218 92 L220 110 C200 122 176 124 156 114 Z" fill="${SCARF}"/>
+                                <path d="M176 102 l1 18 M192 101 l1 18 M206 98 l1 16" stroke-width="1.3"/>` : ""}
     <path d="M147 72 C144 40 200 30 213 64 C214 70 211 73 206 73 Z" fill="${PAPER}" stroke-width="2.8"/>
     <path d="M163 50 L168 60 M181 43 L182 54 M198 47 L196 57" stroke-width="1.8"/>
     ${sweat}
-    ${L.has("scarf") ? `<path d="M152 110 C162 118 176 118 186 108 L188 117 C178 127 160 127 150 119 Z" fill="${SCARF}"/>` : ""}
+    ${fit.neck !== "none" ? `<path d="M152 110 C162 118 176 118 186 108 L188 117 C178 127 160 127 150 119 Z" fill="${SCARF}"/>` : ""}
   </g>`);
 
   // arm (outside the lean group so the hand stays on the bar)
   // shoulder and elbow move from upright (0°) towards their 10° lean positions
   const t = lean / 10, mix = (a, b) => +(a + (b - a) * t).toFixed(1);
   const [sx, sy, ex, ey] = [mix(166, 173), mix(128, 133), mix(176, 184), mix(152, 155)];
-  out.push(limb(`M${sx} ${sy} L${ex} ${ey} L206 169`, 9, 4.5));
-  out.push(L.has("gloves")
-    ? `<circle cx="207" cy="169" r="6.5" fill="${INK}"/>`
-    : `<circle cx="207" cy="169" r="4.5" fill="${PAPER}"/>`);
+  out.push(limb(`M${sx} ${sy} L${ex} ${ey} L206 169`, puffy ? 13 : 9, puffy ? 8.5 : 4.5, INK, longArms ? top : PAPER));
+  if (fit.top === "tshirt") out.push(`<path d="M${sx} ${sy} L${along([sx, sy], [ex, ey], .5)}" stroke="${top}" stroke-width="4.5"/>`);
+  out.push({
+    gloves:  `<circle cx="207" cy="169" r="6.5" fill="${INK}"/>`,
+    mittens: `<circle cx="207" cy="169" r="8.5" fill="${SCARF}" stroke-width="2.2"/>`,
+  }[fit.hands] || `<circle cx="207" cy="169" r="4.5" fill="${PAPER}"/>`);
 
   return out.join("\n");
 }

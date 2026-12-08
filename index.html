@@ -15,7 +15,7 @@
       <button type="button" data-units="imperial" aria-pressed="true">°F</button><button type="button" data-units="metric" aria-pressed="false">°C</button>
     </div>
   </div>
-  <p class="sub">0 = butter smooth, 100 = stay home. Each commute window is judged by its <b>worst hour</b>.</p>
+  <p class="sub">Green = ride, yellow = think about it, red = stay home. Each ride is judged by its <b>worst hour</b>.</p>
 
   <div class="box place">
     <div class="where">📍 <b id="placeName"></b></div>
@@ -152,6 +152,12 @@ function statsHTML(w, date, units) {
     <span class="foot">At ${hh(h.hour)}, the worst hour${sun}</span>`;
 }
 
+// The temperature at the worst hour, on the green/yellow/red highlighter, plus how it feels.
+function tempHTML(w, units) {
+  const h = w.hours.find(x => x.hour === w.worstHour) || w.hours[0];
+  return `<span class="n hl ${w.band.color}">${tempNum(h.temp, units)}°</span><span class="fl">feels ${tempNum(h.feels, units)}°</span>`;
+}
+
 // ================= main view: the two situations that matter now, then the week =================
 // state.picked: a date the user tapped in the week list, or null for the default ("now") view.
 let state = null;
@@ -169,13 +175,14 @@ function situationHTML(sit, tabsByDate) {
   return `<figure class="sit ${sit.done ? "done" : ""}">
     <button type="button" class="flip" aria-pressed="false" aria-label="${RIDE_NAME[sit.ride]}: show the numbers">
       <span class="face front">${cyclistSVG({ ...c, rider: cfg.rider, back: sit.ride === "home",
-                   label: `${RIDE_NAME[sit.ride]}: ${c.summary}. ${w.penalty}, ${w.band.label}.` })}</span>
+                   label: `${RIDE_NAME[sit.ride]}: ${c.summary}. ${w.band.label}.` })}</span>
       <span class="face back">${statsHTML(w, sit.date, cfg.units)}</span>
     </button>
     <figcaption>
       <div class="ride">${RIDE_NAME[sit.ride]}</div>
       <div class="when">${when}</div>
-      <div class="score"><span class="n hl ${w.band.color}">${w.penalty}</span><span class="l">${w.band.label}</span></div>
+      <div class="score">${tempHTML(w, cfg.units)}</div>
+      <div class="l">${w.band.label}</div>
       <div class="what"><b>${c.summary}</b>: ${reasons}${missing}</div>
       ${tab?.rough ? '<span class="tag">rough guess</span>' : ""}
     </figcaption>
@@ -191,8 +198,8 @@ function miniHTML(sit) {
   const c = conditionsFor(w);
   return `<div class="mini ${sit.done ? "done" : ""}">
     ${cyclistSVG({ ...c, rider: cfg.rider, lite: true, back: sit.ride === "home",
-                   label: `${RIDE_NAME[sit.ride]}: ${c.summary}. ${w.penalty}, ${w.band.label}.` })}
-    <div class="mini-cap"><span class="n hl ${w.band.color}">${w.penalty}</span> ${RIDE_NAME[sit.ride]}
+                   label: `${RIDE_NAME[sit.ride]}: ${c.summary}. ${w.band.label}.` })}
+    <div class="mini-cap">${tempHTML(w, cfg.units)} ${RIDE_NAME[sit.ride]}
       <div class="mini-what">${c.summary}</div></div>
   </div>`;
 }
@@ -209,14 +216,14 @@ function cellHTML(sit, tab, isNext) {
   const cls = ["cell", sit.done ? "done" : "", isNext ? "next" : ""].filter(Boolean).join(" ");
   if (!w) return `<div class="${cls}">no data</div>`;
   const c = conditionsFor(w);
-  const label = `${tab.name}, ${RIDE_NAME[sit.ride]} ${hh(start)}-${hh(end)}: ${w.penalty}, ${w.band.label}. ${c.summary}`;
+  const label = `${tab.name}, ${RIDE_NAME[sit.ride]} ${hh(start)}-${hh(end)}: ${w.band.label}. ${c.summary}`;
   return `<div class="${cls}">
     ${isNext ? '<span class="next-note">next ride</span>' : ""}
     <button type="button" class="flip" aria-pressed="false" aria-label="${label}. Tap to show the numbers">
       <span class="face front">${cyclistSVG({ ...c, rider: cfg.rider, lite: true, back: sit.ride === "home", label: "" })}</span>
       <span class="face back">${statsHTML(w, sit.date, cfg.units)}</span>
     </button>
-    <div class="cell-cap"><span class="n hl ${w.band.color}">${w.penalty}</span>
+    <div class="cell-cap">${tempHTML(w, cfg.units)}
       <span class="cell-what">${c.summary}</span></div>
   </div>`;
 }

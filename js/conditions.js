@@ -9,9 +9,9 @@ export const BUCKETS = {
   // by the coldest riding feels-like (falls back to plain feels-like), checked top-down.
   // Lined up with the cold curve in profiles.js: freezing = red, cold = yellow, cool = green but chilly.
   temp: [
-    { upTo: 24,  name: "freezing", layers: ["scarf", "gloves", "breath", "frost", "redNose"] },
-    { upTo: 31,  name: "cold",     layers: ["scarf", "gloves", "breath"] },
-    { upTo: 42,  name: "cool",     layers: ["gloves"] },
+    { upTo: 24,  name: "freezing", layers: ["breath", "frost", "redNose"] },
+    { upTo: 31,  name: "cold",     layers: ["breath"] },
+    { upTo: 42,  name: "cool",     layers: [] },
     { upTo: 79,  name: "nice",     layers: [] },
     { upTo: 87,  name: "warm",     layers: ["sun"] },
     { upTo: 999, name: "hot",      layers: ["sun", "sweat"] },
@@ -35,6 +35,31 @@ export const BUCKETS = {
   maybeRainFrom: 50, // % chance of rain that is worth mentioning when none is forecast
   iceFrom: 40,      // ice factor penalty that counts as "ice on the road"
 };
+
+// What the rider wears, by the coldest riding feels-like (°F, includes the wind of riding at
+// 12 mph, so it runs colder than the forecast's feels-like). One item per slot, so the
+// drawing only needs each item once and every mix comes for free.
+//   top: tshirt | longsleeve | jacket | puffer      legs: shorts | pants
+//   hands: none | gloves | mittens                  neck: none | scarf | scarfUp (over the nose)
+//   head: none | earwarmer
+// Rain swaps the top for a rain jacket (unless it is puffer weather), sun adds sunglasses.
+export const OUTFIT = [
+  { upTo: 24,  top: "puffer",     legs: "pants",  hands: "mittens", neck: "scarfUp", head: "earwarmer" },
+  { upTo: 31,  top: "puffer",     legs: "pants",  hands: "gloves",  neck: "scarf",   head: "earwarmer" },
+  { upTo: 39,  top: "jacket",     legs: "pants",  hands: "gloves",  neck: "scarf",   head: "none" },
+  { upTo: 52,  top: "jacket",     legs: "pants",  hands: "none",    neck: "none",    head: "none" },
+  { upTo: 64,  top: "longsleeve", legs: "pants",  hands: "none",    neck: "none",    head: "none" },
+  { upTo: 76,  top: "tshirt",     legs: "pants",  hands: "none",    neck: "none",    head: "none" },
+  { upTo: 999, top: "tshirt",     legs: "shorts", hands: "none",    neck: "none",    head: "none" },
+];
+
+export function outfitFor(feels, { rain = false, sun = false } = {}) {
+  const o = { ...(OUTFIT.find(b => (feels ?? 60) <= b.upTo)) };
+  delete o.upTo;
+  if (rain && o.top !== "puffer") o.top = "raincoat";
+  o.sunglasses = sun;
+  return o;
+}
 
 const FACE = { green: "smile", yellow: "neutral", red: "grimace" };
 
@@ -87,6 +112,11 @@ export function conditionsFor(w, buckets = BUCKETS) {
   else if (most(hrs, h => h.pop ?? 0) >= buckets.maybeRainFrom) words.push("maybe rain");
   if (icy) words.push("icy");
   if (w.dark) words.push("dark");
+  const wet = snow || rain.name !== "dry";
+  const outfit = outfitFor(Number.isFinite(coldest) ? coldest : null, { rain: wet, sun: sunny && !w.dark && !wet });
+  if (outfit.neck !== "none") layers.add("scarf");   // the flapping scarf end
+  if (outfit.hands !== "none") layers.add("gloves");
+
   const summary = words.length === 0 ? "Nice"
     : words.length === 1 ? words[0]
     : words.slice(0, -1).join(", ") + " and " + words[words.length - 1];
@@ -99,6 +129,7 @@ export function conditionsFor(w, buckets = BUCKETS) {
     windLines: wd.lines,
     gusty: wd.gusty,
     color: w.band.color,
+    outfit,
     summary: summary[0].toUpperCase() + summary.slice(1),
   };
 }

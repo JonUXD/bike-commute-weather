@@ -89,7 +89,8 @@ form input, form select { padding: 5px 10px; border-radius: var(--wobbly2); }
 .when { color: var(--pencil); font-size: 16px; }
 .score { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
 .score .n { font-size: 40px; line-height: 1; }
-.score .l { font-size: 20px; line-height: 1.1; }
+.fl { font-size: .9em; color: var(--pencil); margin-left: 6px; white-space: nowrap; }
+.sit .l { font-size: 20px; line-height: 1.1; margin-top: 2px; }
 .what { font-size: 16px; margin-top: 4px; }
 .tag { display: inline-block; font-size: 15px; color: var(--pencil); border: 1.5px dashed var(--pencil);
        border-radius: var(--wobbly); padding: 0 8px; }
@@ -193,7 +194,7 @@ footer { color: var(--pencil); font-size: 15px; margin-top: 28px; }
   .ride { font-size: 28px; }
   .when { font-size: 18px; }
   .score .n { font-size: 52px; }
-  .score .l { font-size: 24px; }
+  .sit .l { font-size: 24px; }
   .what { font-size: 18px; }
 }
 
@@ -204,7 +205,7 @@ footer { color: var(--pencil); font-size: 15px; margin-top: 28px; }
   .windows, .minis { gap: 8px; }
   .sit { padding: 5px; }
   .score .n { font-size: 32px; }
-  .score .l { font-size: 17px; }
+  .sit .l { font-size: 17px; }
   .ride { font-size: 19px; }
 }
 @media (prefers-reduced-motion: reduce) {

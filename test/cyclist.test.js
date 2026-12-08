@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cyclistSVG } from "../js/cyclist.js";
+import { cyclistSVG, frameSVG } from "../js/cyclist.js";
 
 const base = { layers: [], face: "smile", wind: 1, color: "green", rider: "woman", label: "Nice" };
 const svg = o => cyclistSVG({ ...base, ...o });
@@ -54,4 +54,16 @@ test("the still drawing is three pre-rendered images; filters never sit in the l
   const live = out.replace(/href="[^"]*"/g, "");      // drop the image contents
   assert.ok(!live.includes("filter"));
   assert.ok(live.includes("cy-rain") && live.includes("cy-wind"));
+});
+
+test("clothes: each slot draws its own item", () => {
+  const fit = { top: "tshirt", legs: "pants", hands: "none", neck: "none", head: "none", sunglasses: false };
+  const frame = f => frameSVG({ ...base, outfit: { ...fit, ...f } });
+  assert.ok(frame({}).includes("#78a6cf"));                     // shirt colour
+  assert.ok(frame({ top: "puffer" }).includes("#e08a3c"));
+  assert.ok(frame({ top: "raincoat" }).includes("#f2c94c"));
+  assert.ok(frame({ legs: "shorts" }).includes("#4b5d80"));
+  assert.ok(!frame({}).includes('rx="4" fill'));                 // no sunglasses
+  assert.ok(frame({ sunglasses: true }).includes('rx="4" fill'));
+  assert.ok(frame({ hands: "mittens" }).includes('r="8.5"'));
 });

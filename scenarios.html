@@ -56,6 +56,16 @@ import { cyclistSVG } from "./js/cyclist.js";
 // Morning rides are 7-8am in daylight; evening rides are 5-8pm after a winter sunset (dark).
 const BASE = { temp: 60, feels: 60, wind: 4, gust: 7, pop: 0, precip: 0, snow: 0, cloud: 60 };
 const SCENARIOS = {
+  "Clothes (calm, cloudy: only the temperature changes)": [
+    ["Hot, 88°F", { temp: 88, feels: 90, cloud: 20 }],
+    ["Warm, 75°F", { temp: 75, feels: 75 }],
+    ["Mild, 64°F", { temp: 64, feels: 64 }],
+    ["Cool, 54°F", { temp: 54, feels: 54 }],
+    ["Chilly, 44°F", { temp: 44, feels: 42 }],
+    ["Cold, 36°F", { temp: 36, feels: 33 }],
+    ["Freezing, 25°F", { temp: 25, feels: 20 }],
+    ["Rain at 55°F", { temp: 55, feels: 55, pop: 90, precip: 0.04 }],
+  ],
   "Cold": [
     ["3°C, calm and sunny", { temp: 37, feels: 34, wind: 4, gust: 7, cloud: 10 }],
     ["5°C, a bit of wind, cloudy", { temp: 41, feels: 36, wind: 8, gust: 12, cloud: 90 }],
