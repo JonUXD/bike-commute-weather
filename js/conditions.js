@@ -39,7 +39,7 @@ export const BUCKETS = {
 // What the rider wears, by the coldest riding feels-like (°F, includes the wind of riding at
 // 12 mph, so it runs colder than the forecast's feels-like). One item per slot, so the
 // drawing only needs each item once and every mix comes for free.
-//   top: tshirt | longsleeve | jacket | puffer      legs: shorts | pants
+//   top: tank | tshirt | longsleeve | jacket | puffer      legs: shorts | pants
 //   hands: none | gloves | mittens                  neck: none | scarf | scarfUp (over the nose)
 //   head: none | earwarmer
 // Rain swaps the top for a rain jacket (unless it is puffer weather), sun adds sunglasses.
@@ -50,7 +50,8 @@ export const OUTFIT = [
   { upTo: 52,  top: "jacket",     legs: "pants",  hands: "none",    neck: "none",    head: "none" },
   { upTo: 64,  top: "longsleeve", legs: "pants",  hands: "none",    neck: "none",    head: "none" },
   { upTo: 76,  top: "tshirt",     legs: "pants",  hands: "none",    neck: "none",    head: "none" },
-  { upTo: 999, top: "tshirt",     legs: "shorts", hands: "none",    neck: "none",    head: "none" },
+  { upTo: 84,  top: "tshirt",     legs: "shorts", hands: "none",    neck: "none",    head: "none" },
+  { upTo: 999, top: "tank",       legs: "shorts", hands: "none",    neck: "none",    head: "none" },
 ];
 
 export function outfitFor(feels, { rain = false, sun = false } = {}) {

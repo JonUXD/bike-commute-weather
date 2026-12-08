@@ -24,7 +24,7 @@
 
 const INK = "#2b2b2b", PAPER = "#fffdf8", BLUE = "#4a78c2", SCARF = "#c8553d", HAIR = "#5a3b2a";
 // Clothes colours. Shorts and pants share one colour; the two shirts share one too.
-const CLOTH = { tshirt: "#78a6cf", longsleeve: "#78a6cf", jacket: "#5f8a6a", puffer: "#e08a3c",
+const CLOTH = { tank: "#e8879f", tshirt: "#78a6cf", longsleeve: "#78a6cf", jacket: "#5f8a6a", puffer: "#e08a3c",
                 raincoat: "#f2c94c", pants: "#4b5d80", farPants: "#7f8aa3" };
 const WASH = { green: "#bfe0b0", yellow: "#f5dc8c", red: "#f2b6a8" };
 const BOIL_SEEDS = [[3, 5], [11, 8], [21, 13]];   // one [wobble, grain] pair per pencil frame
@@ -56,7 +56,7 @@ function staticLayers(o) {
   const L = new Set(o.layers), lean = leanOf(o), woman = o.rider !== "man", out = [];
   const fit = o.outfit || { top: "none", legs: "none", neck: L.has("scarf") ? "scarf" : "none",
                             hands: L.has("gloves") ? "gloves" : "none", head: "none" };
-  const top = CLOTH[fit.top], puffy = fit.top === "puffer", longArms = top && fit.top !== "tshirt";
+  const top = CLOTH[fit.top], puffy = fit.top === "puffer", longArms = top && !["tshirt", "tank"].includes(fit.top);
   // legs: pants colour the whole leg, shorts only the thigh
   const legFill = (far) => fit.legs === "pants" ? (far ? CLOTH.farPants : CLOTH.pants) : PAPER;
   const shorts = (hip, knee, far) => fit.legs === "shorts"

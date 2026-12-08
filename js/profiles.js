@@ -32,8 +32,10 @@ export const BIKE = {
 
   factors: {
     // Tuned 2026-12-06: fine (green) from 3°C/37°F when calm and sunny, or from 5°C/41°F with
-    // some wind and cloud; both come out at a riding feels-like of about 32°F. Red below about 24.
-    cold:       { input: "rideFeels", curve: [[8, 100], [18, 85], [24, 60], [31, 30], [36, 15], [42, 0]],
+    // some wind and cloud; both come out at a riding feels-like of about 32°F.
+    // Tuned 2026-12-07: 0°C with no wind is yellow, not red (riding feels-like about 22°F).
+    // Red from about 14°F riding feels-like, or earlier when wind or rain add to it.
+    cold:       { input: "rideFeels", curve: [[6, 100], [14, 82], [20, 58], [24, 46], [31, 30], [36, 15], [42, 0]],
                   reason: "feels {rideFeels:temp}" },
     // Tuned 2026-12-07: heat counts from 80°F feels-like (88°F was still "pleasant").
     heat:       { input: "feels", curve: [[80, 0], [86, 30], [92, 50], [98, 75], [104, 100]],

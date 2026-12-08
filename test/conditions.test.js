@@ -84,7 +84,8 @@ test("wind drawing follows the numbers", () => {
 
 test("dressed for the temperature, one item per slot", () => {
   const wear = f => { const o = outfitFor(f); return `${o.top} ${o.legs} ${o.hands} ${o.neck} ${o.head}`; };
-  assert.equal(wear(85), "tshirt shorts none none none");
+  assert.equal(wear(90), "tank shorts none none none");
+  assert.equal(wear(80), "tshirt shorts none none none");
   assert.equal(wear(70), "tshirt pants none none none");
   assert.equal(wear(58), "longsleeve pants none none none");
   assert.equal(wear(45), "jacket pants none none none");
