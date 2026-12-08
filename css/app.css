@@ -139,9 +139,9 @@ form input, form select { padding: 5px 10px; border-radius: var(--wobbly2); }
 /* Each day is its own column box; subgrid keeps the header, going and coming back rows
    lined up across all the columns and the row labels on the left. */
 .cal { display: grid; grid-template-columns: max-content repeat(var(--days), minmax(0, 1fr));
-       grid-template-rows: auto auto auto; column-gap: 16px; margin-top: 8px; }
+       grid-template-rows: auto auto auto; column-gap: 12px; margin-top: 8px; }
 .labels, .daycol { grid-row: 1 / span 3; display: grid; grid-template-rows: subgrid; row-gap: 12px; }
-.daycol { padding: 8px 8px 12px; border: 2px dashed var(--faint); border-radius: var(--wobbly2); }
+.daycol { padding: 6px 6px 10px; border: 2px dashed var(--faint); border-radius: var(--wobbly2); }
 .daycol:nth-child(odd) { border-radius: var(--wobbly); }
 .daycol.weekend { background: #e9dfc8; border-color: #cfc2a5; }
 .daycol.today { border: 2px solid var(--ink); }
@@ -150,8 +150,10 @@ form input, form select { padding: 5px 10px; border-radius: var(--wobbly2); }
 .dh .dn { display: block; font-size: 38px; }
 .dh small { display: block; font-size: 15px; color: var(--pencil); margin-top: 2px; }
 .daycol.weekend .dh .wd::after { content: " · weekend"; color: var(--pencil); font-size: 14px; }
-.rowlabel { align-self: center; font-size: 22px; line-height: 1.1; white-space: nowrap; }
-.rowlabel small { display: block; font-size: 15px; color: var(--pencil); }
+/* row labels written sideways, so they take almost no width */
+.rowlabel { align-self: center; justify-self: center; writing-mode: vertical-rl; transform: rotate(180deg);
+            font-size: 22px; line-height: 1.1; white-space: nowrap; }
+.rowlabel small { font-size: 15px; color: var(--pencil); margin-top: 6px; }
 .cell { position: relative; background: var(--sheet); border: 2px solid var(--ink); border-radius: var(--wobbly); padding: 5px; min-width: 0; }
 .cell.done { opacity: .45; }
 .cell.next { box-shadow: 4px 5px 0 var(--ink); }
@@ -178,6 +180,11 @@ form input, form select { padding: 5px 10px; border-radius: var(--wobbly2); }
 .win { padding: 10px; }
 
 footer { color: var(--pencil); font-size: 15px; margin-top: 28px; }
+
+/* Desktop: the calendar can use (almost) the whole screen. */
+@media (min-width: 1000px) {
+  main { max-width: 1640px; padding: 0 12px; }
+}
 
 /* Wide screens: caption next to the picture, so the pair fills the width without getting tall. */
 @media (min-width: 960px) {
