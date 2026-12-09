@@ -33,13 +33,43 @@ as a lookahead (with later days marked as rough guesses).
 https://jonuxd.github.io/bike-commute-weather/ (GitHub Pages, updates on every push to main).
 Scenarios page: https://jonuxd.github.io/bike-commute-weather/scenarios.html
 
-## Next up (noted 2026-12-06)
-- Link to the scenarios page from the main page (right now you only reach it by typing the URL).
-- Show the man / woman toggle on the main page (it is hidden in "Ride times and coordinates").
-- More commuter types: walking, scooter, maybe motorbike. The scoring is already a profile per
-  mode (`js/profiles.js`), so each needs: a profile (factors and curves, see "Other transport
-  modes" below), a base character drawing that uses the same layer names, and a mode switcher.
-  Suggested order: walking (simplest), then scooter, then motorbike.
+## Roadmap (agreed 2026-12-09, after the audit)
+Each phase is one or two sessions. Test locally, push after a look.
+
+**1. Reliable** (safety and things that can break)
+- Thunderstorms (Open-Meteo `weather_code` 95-99) are always red, with lightning in the picture.
+- Updates never break the live page: versioned file names, so a new page never runs old cached code.
+- Keep the last forecast in the browser; show it with "as of ..." when offline or the fetch fails.
+- Move the page code out of `index.html` into a tested `js/app.js`.
+- Grey text on the weekend shading up to the contrast standard (4.5:1); README brought up to date.
+
+**2. Install it like an app** (phone home screen)
+- Web app manifest, icon, full screen, a small service worker (also covers offline and updates).
+
+**3. Small polish**
+- Man / woman switch in the header next to °F/°C; link to the scenarios page.
+- Drop "· weekend" (the shading says it); sunglasses only in warm weather.
+
+**4. Better forecast, nothing new on screen**
+- Use the 15-minute forecast (North America, next ~3 days) to judge ride windows more precisely.
+- Air quality (US AQI) as a number on the back of the card.
+
+**5. Wind direction (optional setting)**
+- "Going is roughly: N / NE / ... / W" (8 choices), coming back is the opposite. Headwind counts
+  more, tailwind less; the wind lines and lean follow it. Empty = works as now. No routes.
+
+**6. More commuters**
+- Walking, then scooter, then maybe motorbike (see "Other transport modes" below).
+
+**Parked** (maybe later)
+- Evening reminder: personal only (GitHub scheduled job + ntfy push to the phone); cannot serve
+  every location without a server.
+- Wet roads after rain, snow still on the ground (`snow_depth`).
+- "How was it?" ride log: only possible in the browser (one device, no database).
+
+**Dropped**
+- "Leave 20 minutes earlier" message (15-minute data is used quietly instead, phase 4).
+- "Best day this week" star.
 
 ## Factors in v0
 Feels-like cold and heat, wind gusts, rain chance and amount, snow, ice risk
