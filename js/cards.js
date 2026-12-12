@@ -7,6 +7,11 @@ import { cyclistSVG } from "./cyclist.js";
 import { UNITS, tempNum, speedNum, rainNum, compass } from "./units.js";
 
 export const hh = h => (h % 12 || 12) + (h < 12 ? "am" : "pm");
+// "7-9am", "5-7pm", "11am-1pm": the am/pm only once when both ends share it.
+export function timeRange(a, b) {
+  const [x, y] = [hh(a), hh(b)];
+  return x.slice(-2) === y.slice(-2) ? `${x.slice(0, -2)}-${y}` : `${x}-${y}`;
+}
 export const RIDE_NAME = { in: "→ Going", home: "← Coming back" };
 export const windowOf = (sit, cfg) => (sit.ride === "in" ? [cfg.amStart, cfg.amEnd] : [cfg.pmStart, cfg.pmEnd]);
 
@@ -15,7 +20,7 @@ function winHTML(name, w, start, end) {
   const why = (w.reasons.length ? w.reasons.join(", ") : "nothing to complain about") +
     (w.missing.length ? ` (no data for: ${w.missing.join(", ")})` : "");
   return `<div class="win ${w.band.color}">
-    <div class="lbl">${name} ${hh(start)}-${hh(end)} ${w.dark ? "🌙 dark" : ""}</div>
+    <div class="lbl">${name} ${hh(start)}-${hh(end)} ${w.dark ? "dark" : ""}</div>
     <div class="num">${w.penalty}</div>
     <div class="name">${w.band.label}</div>
     <div class="why">${why}</div>
@@ -64,7 +69,7 @@ function situationHTML(sit, tabsByDate, ctx) {
   const [start, end] = windowOf(sit, cfg);
   const w = scoreWindow(scored, sit.date, start, end, profile, cfg.units);
   const tab = tabsByDate[sit.date];
-  const when = `${tab ? tab.name : sit.date} · ${hh(start)}-${hh(end)}${sit.done ? " (done)" : ""}`;
+  const when = `${tab ? tab.name : sit.date} · ${timeRange(start, end)}${sit.done ? " (done)" : ""}`;
   if (!w) return `<div class="sit">${winHTML(when, w, start, end)}</div>`;
   const c = conditionsFor(w);
   const reasons = w.reasons.length ? w.reasons.join(", ") : "nothing to complain about";
@@ -139,8 +144,8 @@ function calendarHTML(days, now, ctx) {
   }).join("");
   return `<div class="cal" style="--days:${days.length}">
     <div class="labels"><div></div>
-      <div class="rowlabel">→ Going<small>${hh(cfg.amStart)}-${hh(cfg.amEnd)}</small></div>
-      <div class="rowlabel">← Coming back<small>${hh(cfg.pmStart)}-${hh(cfg.pmEnd)}</small></div></div>
+      <div class="rowlabel">→ Going<small>${timeRange(cfg.amStart, cfg.amEnd)}</small></div>
+      <div class="rowlabel">← Coming back<small>${timeRange(cfg.pmStart, cfg.pmEnd)}</small></div></div>
     ${cols}
   </div>`;
 }

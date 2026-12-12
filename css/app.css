@@ -38,18 +38,12 @@ button, input, select { font: inherit; color: inherit; }
 /* ---------- header ---------- */
 .top { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 12px; }
 h1 { font-size: 34px; line-height: 1; margin: 0; letter-spacing: .5px; }
-.top .units { margin-left: auto; }
-/* Narrow screens: °F/°C next to the title, then the place, then updated + colours. */
-@media (max-width: 700px) {
-  .top h1 { order: 0; }
-  .top .units { order: 1; }
-  .top > :not(h1):not(.units) { order: 2; }
-  .where { flex-basis: 100%; text-align: left; }
-}
-.where { box-shadow: none; padding: 3px 12px; font-size: 18px; }
-.where .change { color: var(--pencil); text-decoration: underline; margin-left: 4px; }
-.where[aria-expanded="true"] .change { text-decoration: none; }
-#status { color: var(--pencil); font-size: 15px; }
+/* The settings summary: one readable line that is also the button to change them. */
+.summary { box-shadow: none; padding: 3px 12px; font-size: 18px; }
+.summary .edit { color: var(--pencil); text-decoration: underline; margin-left: 6px; }
+.summary[aria-expanded="true"] .edit { text-decoration: none; }
+@media (max-width: 700px) { .summary { flex-basis: 100%; text-align: left; } }   /* phone: own line */
+#status { color: var(--red-ink); font-size: 16px; }
 .legend { font-size: 16px; color: var(--pencil); white-space: nowrap; }
 .legend .hl { color: var(--ink); }
 /* a pencil squiggle under the title */
@@ -61,20 +55,31 @@ h1::after { content: ""; display: block; height: 8px; margin-top: 2px;
   background: var(--sheet); border: 2px solid var(--ink); border-radius: var(--wobbly);
 }
 .box { padding: 12px 14px; margin-bottom: 14px; }
-.place { max-width: 760px; }
 button { padding: 6px 14px; cursor: pointer; box-shadow: 2px 3px 0 var(--ink); }
 button:active { transform: translate(2px, 3px); box-shadow: none; }
 button:focus-visible, .day:focus-visible, input:focus-visible { outline: 3px dashed var(--ink); outline-offset: 3px; }
 
-/* units switch: two halves of one sketchy pill */
-.units { display: inline-flex; flex: none; }
-.units button { padding: 3px 10px; box-shadow: none; }
-.units button:first-child { border-radius: 15px 0 0 225px / 225px 0 0 15px; }
-.units button:last-child { border-radius: 0 225px 15px 0 / 0 15px 225px 0; border-left: 0; }
-.units button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
+/* ---------- the settings panel ---------- */
+.panel { max-width: 800px; padding: 14px 18px; box-shadow: 4px 5px 0 var(--ink); display: grid; gap: 14px; }
+.panel[hidden] { display: none; }
+.panel .row { display: flex; gap: 10px 14px; align-items: baseline; flex-wrap: wrap; }
+.panel .k { width: 100px; flex: none; color: var(--pencil); }
+.panel .field { flex: 1; min-width: 240px; }
+.panel .now { font-size: 19px; }
+.panel details { margin-top: 0; }
+.done { justify-self: start; }
+.times { display: inline-flex; flex-wrap: wrap; gap: 6px 22px; }
+.times select { font: inherit; font-size: 17px; padding: 1px 4px; margin: 0 2px; cursor: pointer;
+                background: var(--sheet); border: 2px solid var(--ink); border-radius: var(--wobbly); }
+/* two-way switches (rider, units): two halves of one sketchy pill */
+.seg { display: inline-flex; flex: none; }
+.seg button { padding: 3px 12px; box-shadow: none; }
+.seg button:first-child { border-radius: 15px 0 0 225px / 225px 0 0 15px; }
+.seg button:last-child { border-radius: 0 225px 15px 0 / 0 15px 225px 0; border-left: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
 
 /* ---------- place ---------- */
-.search { display: flex; gap: 10px; margin-top: 10px; }
+.search { display: flex; gap: 10px; margin-top: 6px; }
 .search input { flex: 1; min-width: 0; padding: 7px 12px; border-radius: var(--wobbly2); }
 #results { list-style: none; margin: 8px 0 0; padding: 4px 0; }
 #results button { width: 100%; text-align: left; border: 0; border-radius: 0; box-shadow: none; background: none; }

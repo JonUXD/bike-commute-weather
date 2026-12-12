@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pageHTML, tempHTML, hh } from "../js/cards.js";
+import { pageHTML, tempHTML, hh, timeRange } from "../js/cards.js";
 import { scoreAll } from "../js/scoring.js";
 import { BIKE } from "../js/profiles.js";
 
@@ -53,4 +53,10 @@ test("temperature in °F or °C, and hours as am/pm", () => {
   assert.match(tempHTML(w, "imperial"), /50°.*feels 46°/);
   assert.match(tempHTML(w, "metric"), /10°.*feels 8°/);
   assert.deepEqual([0, 7, 12, 17].map(hh), ["12am", "7am", "12pm", "5pm"]);
+});
+
+test("ride times read short: am/pm only once when shared", () => {
+  assert.equal(timeRange(7, 9), "7-9am");
+  assert.equal(timeRange(17, 19), "5-7pm");
+  assert.equal(timeRange(11, 13), "11am-1pm");
 });

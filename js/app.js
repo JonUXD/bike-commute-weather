@@ -6,23 +6,73 @@ import { scoreAll } from "./scoring.js";
 import { BIKE } from "./profiles.js";
 import { pageHTML } from "./cards.js";
 import { fetchForecast, saveLast, loadLast } from "./forecast.js";
-import { MIN_SEARCH_CHARS, searchPlaces, toPlace, placeLabel, nameForCoords, esc } from "./places.js";
+import { MIN_SEARCH_CHARS, searchPlaces, toPlace, placeLabel, nameForCoords, esc, guessPlace, shortPlace } from "./places.js";
+import { hh, timeRange } from "./cards.js";
 
 window.appStarted = true;   // see the safety net in index.html
 const PROFILE = BIKE;
 const DEFAULTS = { lat: 40.7128, lon: -74.0060, place: "New York, New York, United States",
-                   amStart: 7, amEnd: 8, pmStart: 17, pmEnd: 20, rider: "woman", units: "imperial" };
-const FORM_KEYS = ["amStart", "amEnd", "pmStart", "pmEnd", "lat", "lon"];
+                   amStart: 7, amEnd: 9, pmStart: 17, pmEnd: 19, rider: "woman", units: "imperial" };
+const TIME_KEYS = ["amStart", "amEnd", "pmStart", "pmEnd"];
 const $ = id => document.getElementById(id);
 
 // ================= settings (saved in this browser) =================
-function loadCfg() {
-  try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem("sufferCfg") || "{}") }; }
-  catch (e) { return { ...DEFAULTS }; }
-}
+const saved = () => { try { return JSON.parse(localStorage.getItem("sufferCfg") || "null"); } catch (e) { return null; } };
+const loadCfg = () => ({ ...DEFAULTS, ...(saved() || {}) });
 function saveCfg(cfg) {
   try { localStorage.setItem("sufferCfg", JSON.stringify(cfg)); } catch (e) { /* private mode etc. */ }
 }
+
+// Change settings: save, update the summary and the panel, and redraw. Only a new place needs
+// a new forecast; times, rider and units just redraw.
+function change(patch) {
+  const cfg = { ...loadCfg(), ...patch };
+  saveCfg(cfg);
+  showSettings(cfg);
+  if ("lat" in patch || "lon" in patch) return run();
+  if (state) { state.cfg = cfg; render(); }
+}
+
+// The summary line ("New York · 7-9am & 5-7pm · °F") and the panel's controls.
+function showSettings(cfg) {
+  $("summary").textContent = `${shortPlace(cfg.place)} · ${timeRange(cfg.amStart, cfg.amEnd)} & ` +
+    `${timeRange(cfg.pmStart, cfg.pmEnd)} · ${cfg.units === "metric" ? "°C" : "°F"}`;
+  $("placeName").textContent = cfg.place;
+  for (const k of TIME_KEYS) $(k).value = cfg[k];
+  document.querySelectorAll("[data-rider]").forEach(b => b.setAttribute("aria-pressed", b.dataset.rider === cfg.rider));
+  document.querySelectorAll("[data-units]").forEach(b => b.setAttribute("aria-pressed", b.dataset.units === cfg.units));
+  $("coords").elements.lat.value = cfg.lat;
+  $("coords").elements.lon.value = cfg.lon;
+}
+
+// ================= the settings panel =================
+function openSettings(open) {
+  $("settings").hidden = !open;
+  $("settingsBtn").setAttribute("aria-expanded", open);
+}
+$("settingsBtn").addEventListener("click", () => openSettings($("settings").hidden));
+$("done").addEventListener("click", () => { openSettings(false); $("settingsBtn").focus(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("settings").hidden) openSettings(false); });
+
+// Ride times: hour dropdowns. A ride always ends after it starts: moving one end pushes the other.
+for (const k of TIME_KEYS) {
+  $(k).innerHTML = [...Array(24).keys()].map(h => `<option value="${h}">${hh(h)}</option>`).join("");
+  $(k).addEventListener("change", () => {
+    const cfg = loadCfg(), v = +$(k).value, [ride, end] = [k.slice(0, 2), k.endsWith("End")];
+    const patch = { [k]: v };
+    if (end && v <= cfg[ride + "Start"]) patch[ride + "Start"] = Math.max(0, v - 1);
+    if (!end && v >= cfg[ride + "End"]) patch[ride + "End"] = Math.min(23, v + 1);
+    change(patch);
+  });
+}
+document.querySelectorAll("[data-rider]").forEach(b => b.addEventListener("click", () => change({ rider: b.dataset.rider })));
+// °F / °C: only changes what you see, so no new forecast is needed.
+document.querySelectorAll("[data-units]").forEach(b => b.addEventListener("click", () => change({ units: b.dataset.units })));
+$("coords").addEventListener("submit", e => {
+  e.preventDefault();
+  const lat = Number(e.target.elements.lat.value), lon = Number(e.target.elements.lon.value);
+  change({ lat, lon, place: `${lat}, ${lon}` });
+});
 
 // ================= drawing =================
 // state: { raw, scored, cfg, picked } (picked: a date tapped in the phone week list, or null)
@@ -55,47 +105,42 @@ $("days").addEventListener("keydown", e => {
 
 const time = ms => new Date(ms).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
 
+function status(text) {
+  $("status").textContent = text;
+  $("status").hidden = !text;
+}
+
 async function run() {
+  // Very first visit: guess the place from the connection (no permission popup). If that fails,
+  // the default place is used, and the guess is tried again next time.
+  if (!saved()) {
+    status("Finding your city...");
+    const guess = await guessPlace();
+    if (guess) saveCfg({ ...DEFAULTS, ...guess });
+  }
   const cfg = loadCfg();
-  $("placeName").textContent = cfg.place;
-  showUnits(cfg.units);
-  for (const k of FORM_KEYS) $("form").elements[k].value = cfg[k];
-  $("form").elements.rider.value = cfg.rider;
-  $("status").textContent = "Loading forecast...";
+  showSettings(cfg);
+  status("Loading forecast...");
   const show = raw => { state = { raw, scored: scoreAll(raw, PROFILE), cfg, picked: null }; render(); };
   try {
     const raw = await fetchForecast(cfg);
     show(raw);
     saveLast(cfg, raw);
-    $("status").textContent = "Updated " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    status("");
   } catch (e) {
     // Offline or Open-Meteo is down: show the last forecast for this place, if there is one.
     const last = loadLast(cfg);
-    if (last) {
-      show(last.raw);
-      $("status").textContent = `Offline: forecast from ${time(last.at)}`;
-    } else {
-      $("status").textContent = "Could not load the forecast: " + e.message;
-    }
+    if (last) { show(last.raw); status(`Offline: forecast from ${time(last.at)}`); }
+    else status("Could not load the forecast: " + e.message);
   }
 }
 
-// ================= location: search (main way), "use my location", coordinates (extra) =================
-// The place box is folded away; "change" opens it, picking a place closes it again.
-function openPlaceBox(open) {
-  $("placeBox").hidden = !open;
-  $("placeBtn").setAttribute("aria-expanded", open);
-  if (open) $("q").focus();
-}
-$("placeBtn").addEventListener("click", () => openPlaceBox($("placeBox").hidden));
-
+// ================= place: search (main way), "use my location" =================
 function setPlace(p) {
-  openPlaceBox(false);
-  saveCfg({ ...loadCfg(), ...p });
   $("q").value = "";
   closeResults();
   showMsg("");
-  run();
+  change(p);   // new place: new forecast
 }
 
 function showMsg(text) {
@@ -156,27 +201,6 @@ $("geo").addEventListener("click", () => {
     setPlace({ lat, lon, place });
   }, err => fail(err.code === err.PERMISSION_DENIED ? "permission denied" : "it timed out or failed"),
   { timeout: 10000, maximumAge: 10 * 60 * 1000 });
-});
-
-// °F / °C: only changes what you see, so no new forecast is needed.
-function showUnits(units) {
-  document.querySelectorAll("[data-units]").forEach(b => b.setAttribute("aria-pressed", b.dataset.units === units));
-}
-document.querySelectorAll("[data-units]").forEach(b => b.addEventListener("click", () => {
-  saveCfg({ ...loadCfg(), units: b.dataset.units });
-  showUnits(b.dataset.units);
-  if (state) { state.cfg.units = b.dataset.units; render(); }
-}));
-
-// Ride times, plus typing coordinates by hand as an extra.
-$("form").addEventListener("submit", e => {
-  e.preventDefault();
-  const old = loadCfg(), f = e.target.elements, cfg = { ...old };
-  for (const k of FORM_KEYS) cfg[k] = Number(f[k].value);
-  cfg.rider = f.rider.value;
-  if (cfg.lat !== old.lat || cfg.lon !== old.lon) cfg.place = `${cfg.lat}, ${cfg.lon}`;
-  saveCfg(cfg);
-  run();
 });
 
 run();

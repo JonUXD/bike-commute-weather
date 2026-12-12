@@ -35,6 +35,20 @@ export function reverseLabel(r) {
   return [...new Set(parts)].join(", ");
 }
 
+// The same service without coordinates guesses the place from the internet connection (IP),
+// city or region level, with no permission popup. Used once, on the very first visit.
+export const ipUrl = () => "https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=en";
+
+export function placeFromIp(r) {
+  if (typeof r?.latitude !== "number" || typeof r?.longitude !== "number") return null;
+  const place = reverseLabel(r);
+  if (!place) return null;
+  return { lat: +r.latitude.toFixed(4), lon: +r.longitude.toFixed(4), place };
+}
+
+// "New York City, New York, United States of America" -> "New York City" (for the summary line).
+export const shortPlace = place => String(place).split(",")[0].trim();
+
 // Escape text from an API before putting it into HTML.
 export const esc = s => String(s).replace(/[&<>"']/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -50,4 +64,15 @@ export async function nameForCoords(lat, lon) {
   const res = await fetch(reverseUrl(lat, lon));
   if (!res.ok) throw new Error("reverse geocoding said " + res.status);
   return reverseLabel(await res.json()) || `${lat.toFixed(2)}, ${lon.toFixed(2)}`;
+}
+
+// First visit: guess the place from the connection. Gives up after a few seconds (then the
+// app keeps its default place).
+export async function guessPlace(ms = 4000) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+  try {
+    const res = await fetch(ipUrl(), { signal: ctl.signal });
+    return res.ok ? placeFromIp(await res.json()) : null;
+  } catch (e) { return null; }
+  finally { clearTimeout(t); }
 }

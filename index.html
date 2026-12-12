@@ -9,40 +9,55 @@
 </head>
 <body>
 <main>
-  <!-- One compact row: title, place (tap to change), when it was updated, °F/°C. -->
+  <!-- One short line: the title, a summary of the settings (click it to change them) and what
+       the colours mean. "Offline: ..." only shows when the forecast could not be loaded. -->
   <div class="top">
     <h1>Sufferometer</h1>
-    <button type="button" id="placeBtn" class="where" aria-expanded="false" aria-controls="placeBox">
-      📍 <b id="placeName"></b> <span class="change">change</span></button>
-    <span id="status">Loading forecast...</span>
+    <button type="button" id="settingsBtn" class="summary" aria-expanded="false" aria-controls="settings">
+      <span id="summary">New York · 7-9am &amp; 5-7pm · °F</span> <span class="edit">settings</span></button>
+    <span id="status" hidden></span>
     <small class="legend"><span class="hl green">green</span> ride · <span class="hl yellow">yellow</span> think about it · <span class="hl red">red</span> stay home</small>
-    <div class="units" role="group" aria-label="Units">
-      <button type="button" data-units="imperial" aria-pressed="true">°F</button><button type="button" data-units="metric" aria-pressed="false">°C</button>
-    </div>
   </div>
 
-  <div class="box place" id="placeBox" hidden>
-    <div class="search">
-      <input id="q" type="search" placeholder="Search your city" autocomplete="off" aria-label="Search your city"
-             role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
-      <button type="button" id="geo">Use my location</button>
+  <!-- All settings in one panel. Changes apply straight away. -->
+  <div class="box panel" id="settings" hidden>
+    <div class="row">
+      <span class="k">Place</span>
+      <div class="field">
+        <div class="now" id="placeName"></div>
+        <div class="search">
+          <input id="q" type="search" placeholder="Search your city" autocomplete="off" aria-label="Search your city"
+                 role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
+          <button type="button" id="geo">Use my location</button>
+        </div>
+        <ul id="results" role="listbox" hidden></ul>
+        <p id="placeMsg" class="msg" hidden></p>
+      </div>
     </div>
-    <ul id="results" role="listbox" hidden></ul>
-    <p id="placeMsg" class="msg" hidden></p>
-    <details id="settings">
-      <summary>Ride times and coordinates</summary>
-      <form id="form">
-        <label>Morning ride starts (hour, 0-23) <input name="amStart" type="number" min="0" max="23" required></label>
-        <label>Morning ride ends (hour) <input name="amEnd" type="number" min="0" max="23" required></label>
-        <label>Evening ride starts (hour) <input name="pmStart" type="number" min="0" max="23" required></label>
-        <label>Evening ride ends (hour) <input name="pmEnd" type="number" min="0" max="23" required></label>
-        <label>Rider <select name="rider"><option value="woman">Woman</option><option value="man">Man</option></select></label>
-        <span></span>
+    <div class="row" role="group" aria-label="Ride times">
+      <span class="k">Ride times</span>
+      <span class="times">
+        <span>→ Going <select id="amStart" aria-label="Going: from"></select>–<select id="amEnd" aria-label="Going: until"></select></span>
+        <span>← Coming back <select id="pmStart" aria-label="Coming back: from"></select>–<select id="pmEnd" aria-label="Coming back: until"></select></span>
+      </span>
+    </div>
+    <div class="row">
+      <span class="k">Rider</span>
+      <span class="seg" role="group" aria-label="Rider"><button type="button" data-rider="woman">Woman</button><button type="button" data-rider="man">Man</button></span>
+    </div>
+    <div class="row">
+      <span class="k">Units</span>
+      <span class="seg" role="group" aria-label="Units"><button type="button" data-units="imperial">°F</button><button type="button" data-units="metric">°C</button></span>
+    </div>
+    <details>
+      <summary>Exact coordinates</summary>
+      <form id="coords">
         <label>Latitude <input name="lat" type="number" step="any" required></label>
         <label>Longitude <input name="lon" type="number" step="any" required></label>
-        <button type="submit">Save and refresh</button>
+        <button type="submit">Use these</button>
       </form>
     </details>
+    <button type="button" id="done" class="done">Done</button>
   </div>
 
   <div id="days"></div>
@@ -51,7 +66,7 @@
     <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>
     (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).
     Place search: <a href="https://www.geonames.org/">GeoNames</a> via Open-Meteo.
-    "Use my location" names: <a href="https://www.bigdatacloud.com/">BigDataCloud</a>.
+    Place names and the first-visit location guess: <a href="https://www.bigdatacloud.com/">BigDataCloud</a>.
     Forecasts are guesses, and this is a vibe check, not a safety guarantee.
   </footer>
 </main>
@@ -61,6 +76,7 @@
 // browser mixes a new page with old cached code files), say so instead of loading forever.
 setTimeout(() => {
   if (!window.appStarted) {
+    document.getElementById("status").hidden = false;
     document.getElementById("status").innerHTML =
       "The app did not start. Please reload: <b>Cmd+Shift+R</b> (Mac) or <b>Ctrl+Shift+R</b> (Windows), or pull down to refresh on a phone.";
   }

@@ -27,6 +27,10 @@ Tap a picture to flip it to the numbers.
 ## Decisions
 - Web page, frontend only, no backend, no accounts, no API keys, no tracking.
 - Weather and place search: Open-Meteo (free for non-commercial use, CC BY 4.0 attribution).
+- Settings are set once: the header shows them as one summary line ("New York City · 7-9am &
+  5-7pm · °F"); clicking it opens one panel with place, ride times, rider and units. On the very
+  first visit the city is guessed from the internet connection (BigDataCloud, no permission
+  popup; New York if that fails), with rides at 7-9am and 5-7pm.
 - Settings and the last forecast live in the browser (localStorage). A service worker makes the
   page work offline and makes sure an update never mixes new and old files.
 
@@ -61,7 +65,7 @@ Each phase is one or two sessions. Test locally, push after a look.
 - Web app manifest, icon, full screen, a small service worker (also covers offline and updates).
 
 **3. Small polish**
-- Man / woman switch in the header next to °F/°C; link to the scenarios page.
+- Link to the scenarios page. (Man / woman switch: done, in the settings panel.)
 - Drop "· weekend" (the shading says it); sunglasses only in warm weather.
 
 **4. Better forecast, nothing new on screen**
