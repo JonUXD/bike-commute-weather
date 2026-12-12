@@ -5,29 +5,43 @@ I bike to work in New York and check the weather the night before. I have to loo
 conditions, wind, rain and temperature and make a guess. It is a pain.
 
 ## The idea
-A simple web page that knows my commute windows (to work about 7-8am, back about 5-8pm)
-and gives each window a red / yellow / green verdict plus a made-up funny metric, so I can
-tell at a glance whether to ride. Tomorrow is the main answer, and the next few days show
-as a lookahead (with later days marked as rough guesses).
+A web page that knows my commute windows (to work about 7-8am, back about 5-8pm) and shows
+each ride as a hand-drawn cyclist dressed for the weather: green / yellow / red backdrop, the
+temperature, a face that smiles or grimaces, and the weather (wind, rain, snow, ice, sun,
+lightning, night) drawn in. On a laptop the whole week is a calendar (days across, going on
+top, coming back below); on a phone the next two rides are big and the rest of the week follows.
+Tap a picture to flip it to the numbers.
 
-## Decisions so far
-- Web page, frontend only, no backend, no accounts.
-- Weather source: Open-Meteo (free for non-commercial use, no API key, hourly data). Place
-  search uses Open-Meteo's geocoding API too, so one provider and no keys.
-- Each window is judged by its worst hour, not the average. One bad hour ruins a ride.
-- One big problem should dominate the score (ice or heavy rain = red whatever the temperature).
-- Funny metric: the Sufferometer, 0 = butter smooth, 100 = stay home, legend.
-- Settings (location, commute windows) live in the browser (localStorage).
-- `index.html` in this folder is only a scoring prototype. Its card layout will be replaced by
-  the default view and the cyclist picture below.
+## How it decides
+- Each ride is judged by its worst hour, not the average. One bad hour ruins a ride.
+- The biggest problem dominates; the others add a little on top (the "Sufferometer", 0 = butter
+  smooth, 100 = stay home; only the colour and the face show it).
+- My limits (tuned December 2026): no rain at all (any real rain is red), thunderstorms always
+  red, wind annoying from 10 mph, fine from 3°C when calm and sunny or 5°C otherwise, 0°C with
+  no wind is yellow, heat counts from 80°F feels-like. The cold is judged by a "riding feels-
+  like" that includes the wind of riding at 12 mph.
+- The clothes come from the coldest riding feels-like (tank top up to a winter jacket, ear
+  warmer and mittens); rain swaps in a rain jacket.
+- Tuning: `scenarios.html` runs about 40 made-up rides through the real scoring and drawing.
+
+## Decisions
+- Web page, frontend only, no backend, no accounts, no API keys, no tracking.
+- Weather and place search: Open-Meteo (free for non-commercial use, CC BY 4.0 attribution).
+- Settings and the last forecast live in the browser (localStorage). A service worker makes the
+  page work offline and makes sure an update never mixes new and old files.
 
 ## Run it
-- Page: `python3 -m http.server 8000` in this folder, then open http://localhost:8000
-  (the scoring is an ES module, which does not load from `file://`; localhost also lets
-  "Use my location" work).
-- Tests: `node --test` (Node 20+, nothing to install).
-- Scoring: `js/scoring.js` is the engine, `js/profiles.js` holds the bike profile (factors,
-  penalty curves, labels and colours) as data.
+- Page: `npm start` (or `python3 -m http.server 8000`) in this folder, then open
+  http://localhost:8000. ES modules do not load from `file://`; localhost also lets "Use my
+  location" and the service worker work.
+- Tests: `npm test` / `node --test` (Node 20+, nothing to install).
+- Code map (all in `js/`):
+  - `scoring.js` the engine, `profiles.js` the bike profile (factors, curves, labels) as data
+  - `conditions.js` from a scored ride to the picture: layers, face, clothes, labels
+  - `cyclist.js` the drawing (SVG), animations in `css/cyclist.css`
+  - `view.js` which rides and days to show, `cards.js` the cards and calendar as HTML
+  - `forecast.js` Open-Meteo request + last forecast, `places.js` place search, `units.js` °F/°C
+  - `app.js` the page wiring (buttons, search, settings); `sw.js` the service worker
 
 ## Live site
 https://jonuxd.github.io/bike-commute-weather/ (GitHub Pages, updates on every push to main).
@@ -36,7 +50,7 @@ Scenarios page: https://jonuxd.github.io/bike-commute-weather/scenarios.html
 ## Roadmap (agreed 2026-12-09, after the audit)
 Each phase is one or two sessions. Test locally, push after a look.
 
-**1. Reliable** (safety and things that can break)
+**1. Reliable** (safety and things that can break) - done 2026-12-12
 - Thunderstorms (Open-Meteo `weather_code` 95-99) are always red, with lightning in the picture.
 - Updates never break the live page: versioned file names, so a new page never runs old cached code.
 - Keep the last forecast in the browser; show it with "as of ..." when offline or the fetch fails.
@@ -71,9 +85,12 @@ Each phase is one or two sessions. Test locally, push after a look.
 - "Leave 20 minutes earlier" message (15-minute data is used quietly instead, phase 4).
 - "Best day this week" star.
 
-## Factors in v0
-Feels-like cold and heat, wind gusts, rain chance and amount, snow, ice risk
-(near freezing after recent precipitation), and a dark flag for the ride home.
+## Factors
+Riding feels-like (cold), feels-like (heat), steady wind, gusts, rain amount and chance, snow,
+ice risk (near freezing after rain or snow), thunderstorms. Darkness is shown (moon, bike
+lights) but does not change the verdict.
+
+The sections below are the original plan from December 2026, kept for the reasoning behind it.
 
 ## Default view: show only what matters right now
 The page opens on one or two "situations" (a commute window), not a week of cards.

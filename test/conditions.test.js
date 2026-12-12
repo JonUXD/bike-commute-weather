@@ -120,3 +120,17 @@ test("what to wear, in words", () => {
   assert.equal(wearText(outfitFor(90, { sun: true })), "Tank top, shorts, sunglasses");
   assert.equal(wearText(outfitFor(55, { rain: true })), "Rain jacket, long pants");
 });
+
+test("thunderstorm: lightning in the picture, said first, no sun", () => {
+  const c = conditionsFor(win([{ thunder: 1, sunny: true }], { color: "red" }));
+  assert.ok(has(c, "storm") && !has(c, "sun"));
+  assert.equal(c.summary, "Thunderstorms");
+  assert.equal(c.label, "Lightning, stay home");
+});
+
+test("rain in the hour before you leave is not drawn (the scoring skips it too)", () => {
+  const before = conditionsFor(win([{ precip: 0.05, pop: 80 }, { precip: 0, pop: 10 }]));
+  assert.ok(!has(before, "rain"));
+  const during = conditionsFor(win([{ precip: 0 }, { precip: 0.05 }], { color: "red" }));
+  assert.ok(has(during, "rain"));
+});

@@ -107,13 +107,18 @@ const least = (hours, f) => Math.min(...hours.map(f).filter(v => v !== null && N
 
 export function conditionsFor(w, buckets = BUCKETS) {
   const hrs = w.hours;
+  // Rain, rain chance, snow and gusts describe the hour BEFORE each timestamp, so in the first
+  // hour of the ride they are about the time before you leave. The scoring skips them there
+  // (see scoreWindow), and so does the picture: otherwise it rains on a green ride.
+  const during = hrs.length > 1 ? hrs.slice(1) : hrs;
   const coldest = least(hrs, h => h.rideFeels ?? h.feels);
-  const blowiest = most(hrs, h => Math.max(h.wind ?? 0, (h.gust ?? 0) / 1.5));
-  const steadiest = most(hrs, h => h.wind ?? 0), gustiest = most(hrs, h => h.gust ?? 0);
+  const blowiest = most(hrs, h => Math.max(h.wind ?? 0, (during.includes(h) ? h.gust ?? 0 : 0) / 1.5));
+  const steadiest = most(hrs, h => h.wind ?? 0), gustiest = most(during, h => h.gust ?? 0);
   const wd = windDrawing(Number.isFinite(steadiest) ? steadiest : 0, Number.isFinite(gustiest) ? gustiest : 0);
-  const wettest = most(hrs, h => h.precip ?? 0);
-  const snowiest = most(hrs, h => h.snow ?? 0);
+  const wettest = most(during, h => h.precip ?? 0);
+  const snowiest = most(during, h => h.snow ?? 0);
   const icy = hrs.some(h => (h.f?.ice ?? 0) >= buckets.iceFrom);
+  const storm = hrs.some(h => h.thunder === 1);
 
   const temp = Number.isFinite(coldest) ? pick(buckets.temp, coldest) : null;
   const wind = pick(buckets.wind, Number.isFinite(blowiest) ? blowiest : 0);
@@ -122,17 +127,18 @@ export function conditionsFor(w, buckets = BUCKETS) {
 
   const layers = new Set([...(temp?.layers || []), ...wind.layers, ...(snow ? ["snow"] : rain.layers)]);
   if (icy) layers.add("ice");
+  if (storm) { layers.add("storm"); layers.delete("sun"); }
   if (w.dark) { layers.add("dark"); layers.delete("sun"); }
   if (rain.name !== "dry" || snow) layers.delete("sun");
   const sunny = hrs.some(h => h.sunny);
-  if (!w.dark && !layers.has("sun") && rain.name === "dry" && !snow && sunny) layers.add("sun");   // only real sunshine
+  if (!w.dark && !storm && !layers.has("sun") && rain.name === "dry" && !snow && sunny) layers.add("sun");   // only real sunshine
 
   // Text version, so the picture is never the only way to read it: "Freezing, windy and dark".
-  const words = [];
+  const words = storm ? ["thunderstorms"] : [];
   if (temp && temp.name !== "nice") words.push(temp.name);
   if (wind.name !== "calm") words.push(wind.name);
   if (snow) words.push("snowy"); else if (rain.name !== "dry") words.push(rain.name === "heavy" ? "heavy rain" : "rainy");
-  else if (most(hrs, h => h.pop ?? 0) >= buckets.maybeRainFrom) words.push("maybe rain");
+  else if (most(during, h => h.pop ?? 0) >= buckets.maybeRainFrom) words.push("maybe rain");
   if (icy) words.push("icy");
   if (w.dark) words.push("dark");
   const wet = snow || rain.name !== "dry";
@@ -155,7 +161,7 @@ export function conditionsFor(w, buckets = BUCKETS) {
     outfit,
     wear: wearText(outfit),
     skin: SKIN[temp?.name] || null,
-    label: LABELS[FEEL[temp?.name]]?.[w.band.color] || w.band.label,
+    label: storm ? "Lightning, stay home" : LABELS[FEEL[temp?.name]]?.[w.band.color] || w.band.label,
     summary: summary[0].toUpperCase() + summary.slice(1),
   };
 }

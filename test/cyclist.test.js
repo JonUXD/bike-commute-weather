@@ -75,3 +75,8 @@ test("sweat drops when warm (more when hot) and sparkling ice crystals when free
   assert.equal(drops(["sweat", "sweatHeavy"]), 4);
   assert.ok(svg({ layers: ["frost"] }).includes("cy-twinkle"));
 });
+
+test("storm: a lightning bolt and a flash", () => {
+  assert.ok(svg({ layers: ["storm"] }).includes("cy-bolt"));
+  assert.ok(!svg({}).includes("cy-bolt"));
+});

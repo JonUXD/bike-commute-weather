@@ -62,6 +62,7 @@ export function buildHours(h, daily) {
     cloud: val("cloud_cover", i),     // % of sky covered
     humidity: val("relative_humidity_2m", i),
     windDir: val("wind_direction_10m", i),   // degrees the wind comes FROM (0 = north)
+    code: val("weather_code", i),     // WMO weather code (95-99 = thunderstorm)
     day: sun ? hour * 60 >= sun[0] && hour * 60 <= sun[1] : h.is_day?.[i] === 1,
     };
   });
@@ -72,6 +73,7 @@ export function buildHours(h, daily) {
 //   rideFeels: feels-like including the wind you make by riding (profile.ridingSpeedMph),
 //              plus a few degrees when the sun is on you (profile.sun.warmthF)
 //   wet: was there rain or snow in the last few hours (this is what makes ice detectable)
+//   thunder: 1 = thunderstorm (WMO codes 95-99), 0 = none, null = no weather code
 function derive(hours, i, profile) {
   const x = hours[i];
   const sunny = x.day && x.cloud !== null && x.cloud < (profile.sun?.cloudBelow ?? 0);
@@ -84,7 +86,8 @@ function derive(hours, i, profile) {
   for (let k = Math.max(0, i - profile.wet.lookbackHours); k <= i; k++) {
     if (hours[k].precip > profile.wet.minInches || hours[k].snow > profile.wet.minInches) wet = true;
   }
-  return { ...x, sunny, rideFeels, wet };
+  const thunder = x.code === null ? null : x.code >= 95 ? 1 : 0;
+  return { ...x, sunny, rideFeels, wet, thunder };
 }
 
 // Biggest single problem dominates; the others add a little on top.

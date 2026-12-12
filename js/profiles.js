@@ -10,7 +10,7 @@
 //   reason           -> shown when the factor is a real problem; {name:kind} is replaced by the
 //                       value, written in the user's units (kinds: temp, speed, rain, pct)
 //
-// Inputs available: temp, feels, rideFeels, wind, gust, pop, precip, snow (see scoring.js).
+// Inputs available: temp, feels, rideFeels, wind, gust, pop, precip, snow, thunder (see scoring.js).
 
 export const BIKE = {
   id: "bike",
@@ -35,6 +35,8 @@ export const BIKE = {
     // some wind and cloud; both come out at a riding feels-like of about 32°F.
     // Tuned 2026-12-07: 0°C with no wind is yellow, not red (riding feels-like about 22°F).
     // Red from about 14°F riding feels-like, or earlier when wind or rain add to it.
+    // Added 2026-12-12: lightning is always "stay home", whatever else the weather does.
+    storm:      { input: "thunder", curve: [[0, 0], [1, 100]], reason: "thunderstorm" },
     cold:       { input: "rideFeels", curve: [[6, 100], [14, 82], [20, 58], [24, 46], [31, 30], [36, 15], [42, 0]],
                   reason: "feels {rideFeels:temp}" },
     // Tuned 2026-12-07: heat counts from 80°F feels-like (88°F was still "pleasant").

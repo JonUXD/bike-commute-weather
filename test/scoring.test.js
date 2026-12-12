@@ -123,7 +123,7 @@ test("dark is flagged when any hour of the window is night", () => {
 // Checks every profile, so a new transport mode gets these for free.
 for (const [id, p] of Object.entries(PROFILES)) {
   test(`profile "${id}" is well formed`, () => {
-    const inputs = ["temp", "feels", "rideFeels", "wind", "gust", "pop", "precip", "snow"];
+    const inputs = ["temp", "feels", "rideFeels", "wind", "gust", "pop", "precip", "snow", "thunder"];
     for (const [name, fac] of Object.entries(p.factors)) {
       assert.ok(inputs.includes(fac.input), `${name}: unknown input ${fac.input}`);
       assert.ok(typeof fac.reason === "string", `${name}: needs a reason`);
@@ -184,4 +184,17 @@ test("reasons follow the chosen units", () => {
   const scored = scoreAll(r, BIKE);
   assert.equal(scoreWindow(scored, "2026-12-07", 7, 8, BIKE).reasons[0], "gusts 40 mph");
   assert.equal(scoreWindow(scored, "2026-12-07", 7, 8, BIKE, "metric").reasons[0], "gusts 64 km/h");
+});
+
+test("a thunderstorm is always red, whatever else the weather does", () => {
+  const raw = {
+    hourly: { time: ["2026-07-01T07:00", "2026-07-01T08:00"], temperature_2m: [70, 70], apparent_temperature: [70, 70],
+      wind_speed_10m: [3, 3], wind_gusts_10m: [5, 5], precipitation_probability: [10, 10], precipitation: [0, 0],
+      snowfall: [0, 0], cloud_cover: [50, 50], is_day: [1, 1], weather_code: [3, 95] },
+    daily: {},
+  };
+  const w = scoreWindow(scoreAll(raw, BIKE), "2026-07-01", 7, 8, BIKE);
+  assert.equal(w.penalty, 100);
+  assert.equal(w.band.color, "red");
+  assert.ok(w.reasons.includes("thunderstorm"));
 });

@@ -104,6 +104,10 @@ const SCENARIOS = {
     ["5°C, breezy", { temp: 41, feels: 35, wind: 9, gust: 14 }, null, "pm"],
     ["Rain in the dark", { temp: 45, feels: 41, pop: 90, precip: 0.05, cloud: 100 }, null, "pm"],
   ],
+  "Thunderstorms": [
+    ["Summer thunderstorm", { temp: 82, feels: 86, wind: 12, gust: 30, pop: 80, precip: 0.15, cloud: 95, code: 95 }],
+    ["Thunder, barely any rain", { temp: 70, feels: 70, wind: 6, gust: 14, pop: 40, precip: 0.004, cloud: 80, code: 95 }],
+  ],
   "Mixes": [
     ["Cold, windy and raining", { temp: 42, feels: 35, wind: 14, gust: 25, pop: 90, precip: 0.05, cloud: 100 }],
     ["Nice but a chance of showers", { temp: 65, feels: 65, pop: 40, cloud: 70 }],
@@ -116,7 +120,7 @@ const DAILY = { time: [DATE], sunrise: [`${DATE}T07:08`], sunset: [`${DATE}T16:3
 
 function rawFor(weather, before = {}) {
   const cols = { time: [], temperature_2m: [], apparent_temperature: [], wind_speed_10m: [], wind_gusts_10m: [],
-    precipitation_probability: [], precipitation: [], snowfall: [], cloud_cover: [], is_day: [] };
+    precipitation_probability: [], precipitation: [], snowfall: [], cloud_cover: [], is_day: [], weather_code: [] };
   for (let hr = 0; hr < 24; hr++) {
     const x = { ...BASE, ...weather, ...(before?.[hr] || {}) };
     cols.time.push(`${DATE}T${String(hr).padStart(2, "0")}:00`);
@@ -124,6 +128,7 @@ function rawFor(weather, before = {}) {
     cols.wind_speed_10m.push(x.wind); cols.wind_gusts_10m.push(x.gust);
     cols.precipitation_probability.push(x.pop); cols.precipitation.push(x.precip);
     cols.snowfall.push(x.snow); cols.cloud_cover.push(x.cloud); cols.is_day.push(hr >= 7 && hr < 17 ? 1 : 0);
+    cols.weather_code.push(x.code ?? 3);
   }
   return { hourly: cols, daily: DAILY };
 }
@@ -135,6 +140,7 @@ const describe = x => {
   if (w.pop) parts.push(`rain chance ${w.pop}%`);
   if (w.precip) parts.push(`rain ${w.precip} in/h`);
   if (w.snow) parts.push(`snow ${w.snow} in/h`);
+  if (w.code >= 95) parts.push("thunderstorm");
   return parts.join(", ");
 };
 

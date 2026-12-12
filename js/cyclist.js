@@ -3,7 +3,7 @@
 //
 // cyclistSVG({ layers, face, wind, color, rider, label })
 //   layers: names from conditions.js (scarf, gloves, breath, frost, redNose, wind, lean, rain,
-//           puddle, snow, ice, dark, sun, sweat, sweatHeavy)
+//           puddle, snow, ice, dark, sun, sweat, sweatHeavy, storm)
 //   face:   "smile" | "neutral" | "grimace"     wind: animation speed (1 = normal)
 //   color:  "green" | "yellow" | "red"          rider: "woman" | "man"
 //   label:  text for screen readers
@@ -210,6 +210,11 @@ function animatedLayers(o) {
     out.push([[250, 80], [214, 150], [272, 196]].map(([x, y], i) => `<g transform="translate(${x} ${y})"><path
       class="cy-gustline" style="animation-delay:${(-i * .45).toFixed(2)}s" d="M0 0 c14 -8 28 8 42 0 s28 -8 42 0"
       stroke="${INK}" stroke-width="3.2" fill="none" stroke-linecap="round"/></g>`).join(""));
+  }
+  if (L.has("storm")) {   // a lightning bolt, and the whole picture flashes now and then
+    out.push(`<rect class="cy-flash" width="320" height="320" fill="#fff"/>`);
+    out.push(`<path class="cy-bolt" d="M276 16 L248 70 L270 70 L252 116 L302 56 L278 56 L296 16 Z"
+      fill="#f7d44c" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>`);
   }
   if (L.has("sweat")) {   // big drops running down the face; more of them when it is hot
     const drops = [[152, 78], [214, 74], [146, 100], [220, 100]].slice(0, L.has("sweatHeavy") ? 4 : 2);
