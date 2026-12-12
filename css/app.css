@@ -67,7 +67,7 @@ button:focus-visible, .day:focus-visible, input:focus-visible { outline: 3px das
 .panel .field { flex: 1; min-width: 240px; }
 .panel .now { font-size: 19px; }
 .panel details { margin-top: 0; }
-.done { justify-self: start; }
+.done-btn { justify-self: start; }
 .times { display: inline-flex; flex-wrap: wrap; gap: 6px 22px; }
 .times select { font: inherit; font-size: 17px; padding: 1px 4px; margin: 0 2px; cursor: pointer;
                 background: var(--sheet); border: 2px solid var(--ink); border-radius: var(--wobbly); }
