@@ -52,8 +52,8 @@ Tap a picture to flip it to the numbers.
   (512, 192, 180 for iPhone) are Chrome screenshots of it at 512 px, scaled down with `sips -z`.
 
 ## Live site
-https://jonuxd.github.io/bike-commute-weather/ (GitHub Pages, updates on every push to main).
-Scenarios page: https://jonuxd.github.io/bike-commute-weather/scenarios.html
+https://commutement.vercel.app (Vercel, updates on every push to main; moved from GitHub Pages
+2026-12-13). Scenarios page: https://commutement.vercel.app/scenarios.html
 
 ## Roadmap (agreed 2026-12-09, after the audit)
 Each phase is one or two sessions. Test locally, push after a look.
