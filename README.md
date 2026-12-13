@@ -36,6 +36,15 @@ Tap a picture to flip it to the numbers.
 - Settings and the last forecast live in the browser (localStorage). A service worker makes the
   page work offline and makes sure an update never mixes new and old files.
 
+## Credits and small print
+- Weather: [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Place search: [GeoNames](https://www.geonames.org/) via Open-Meteo (CC BY 4.0).
+- Place names and the first-visit location guess (from the internet connection):
+  [BigDataCloud](https://www.bigdatacloud.com/).
+- The page shows a one-line credit for these at the bottom (the licences ask for it where the data
+  is shown); everything else lives here.
+- Forecasts are guesses, and this is a vibe check, not a safety guarantee.
+
 ## Run it
 - Page: `npm start` (or `python3 -m http.server 8000`) in this folder, then open
   http://localhost:8000. ES modules do not load from `file://`; localhost also lets "Use my

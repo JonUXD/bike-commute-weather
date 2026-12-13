@@ -45,6 +45,12 @@ h1 { font-size: 34px; line-height: 1; margin: 0; letter-spacing: .5px; }
 @media (max-width: 700px) { .summary { flex-basis: 100%; text-align: left; } }   /* phone: own line */
 #status { color: var(--red-ink); font-size: 16px; }
 .legend { font-size: 16px; color: var(--pencil); white-space: nowrap; }
+/* GitHub link, top right, a small sketchy box like the settings. Not on phones. */
+.github { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; color: var(--ink); text-decoration: none;
+          font-size: 17px; padding: 2px 12px; background: var(--sheet); border: 2px solid var(--ink); border-radius: var(--wobbly); }
+.github svg { display: block; }
+.github:focus-visible { outline: 3px dashed var(--ink); outline-offset: 3px; }
+@media (max-width: 700px) { .github { display: none; } }
 .legend .hl { color: var(--ink); }
 /* a pencil squiggle under the title */
 h1::after { content: ""; display: block; height: 8px; margin-top: 2px;
@@ -196,6 +202,7 @@ form input, form select { padding: 5px 10px; border-radius: var(--wobbly2); }
 .win { padding: 10px; }
 
 footer { color: var(--pencil); font-size: 15px; margin-top: 28px; }
+footer a { color: inherit; }
 
 /* Desktop: the calendar can use (almost) the whole screen. */
 @media (min-width: 1000px) {
