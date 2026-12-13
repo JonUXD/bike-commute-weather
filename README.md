@@ -1,4 +1,6 @@
-# Bike commute weather ("Sufferometer")
+# Commutement: bike commute weather
+
+(First called "Sufferometer", after the 0-100 score it showed; renamed 2026-12-13.)
 
 ## The problem
 I bike to work in New York and check the weather the night before. I have to look at hourly
@@ -46,6 +48,8 @@ Tap a picture to flip it to the numbers.
   - `view.js` which rides and days to show, `cards.js` the cards and calendar as HTML
   - `forecast.js` Open-Meteo request + last forecast, `places.js` place search, `units.js` °F/°C
   - `app.js` the page wiring (buttons, search, settings); `sw.js` the service worker
+- Icons: `node icons/make-icons.mjs` draws `icons/icon.svg` from the app's own rider; the PNGs
+  (512, 192, 180 for iPhone) are Chrome screenshots of it at 512 px, scaled down with `sips -z`.
 
 ## Live site
 https://jonuxd.github.io/bike-commute-weather/ (GitHub Pages, updates on every push to main).
@@ -61,8 +65,10 @@ Each phase is one or two sessions. Test locally, push after a look.
 - Move the page code out of `index.html` into a tested `js/app.js`.
 - Grey text on the weekend shading up to the contrast standard (4.5:1); README brought up to date.
 
-**2. Install it like an app** (phone home screen)
-- Web app manifest, icon, full screen, a small service worker (also covers offline and updates).
+**2. Install it like an app** (phone home screen) - done 2026-12-13
+- No app store or developer account: iPhone Safari > Share > Add to Home Screen; Android Chrome >
+  Install app. Opens full screen with its own icon; offline already works (service worker).
+- Renamed to Commutement. Icon: the app's own rider on the bike, neutral (no ponytail).
 
 **3. Small polish**
 - Link to the scenarios page. (Man / woman switch: done, in the settings panel.)

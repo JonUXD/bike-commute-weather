@@ -3,7 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sufferometer - bike commute weather</title>
+<title>Commutement - bike commute weather</title>
+<!-- Install like an app: home-screen icon, opens full screen (manifest for Android/desktop, the
+     apple-* tags for iPhone, which adds it via Share > Add to Home Screen). -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Commutement">
+<meta name="theme-color" content="#f3efe6">
 <link rel="stylesheet" href="css/cyclist.css">
 <link rel="stylesheet" href="css/app.css">
 </head>
@@ -12,7 +21,7 @@
   <!-- One short line: the title, a summary of the settings (click it to change them) and what
        the colours mean. "Offline: ..." only shows when the forecast could not be loaded. -->
   <div class="top">
-    <h1>Sufferometer</h1>
+    <h1>Commutement</h1>
     <button type="button" id="settingsBtn" class="summary" aria-expanded="false" aria-controls="settings">
       <span id="summary">New York · 7-9am &amp; 5-7pm · °F</span> <span class="edit">settings</span></button>
     <span id="status" hidden></span>

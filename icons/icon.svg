@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="22 22 276 276"><defs>
+    <filter id="cy-pencil" filterUnits="userSpaceOnUse" x="0" y="0" width="320" height="320">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" seed="5" result="g"/>
+      <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 2.4 0.3" result="ga"/>
+      <feComposite in="d" in2="ga" operator="in"/>
+    </filter>
+    <filter id="cy-rough" filterUnits="userSpaceOnUse" x="0" y="0" width="320" height="320">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="2" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="12" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <clipPath id="cy-card"><rect x="14" y="14" width="292" height="292" rx="18"/></clipPath>
+    
+  </defs>
+  <rect width="320" height="320" rx="14" fill="#fffdf8"/>
+  <rect x="14" y="14" width="292" height="292" rx="18" fill="#bfe0b0" opacity=".85" filter="url(#cy-rough)"/>
+  <g clip-path="url(#cy-card)">
+    <g filter="url(#cy-pencil)" fill="none" stroke="#2b2b2b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 280 C80 279 120 281 160 279 S260 280 300 279"/>
+<path d="M140 168 L176 197 L141 230" stroke="#8a8a8a" stroke-width="9"/><path d="M140 168 L176 197 L141 230" stroke="#fffdf8" stroke-width="5"/><path d="M140 168 L176 197 L148 223.4" stroke="#8a8a8a" stroke-width="14"/><path d="M140 168 L176 197 L148 223.4" stroke="#7f8aa3" stroke-width="10"/>
+<path d="M132 232 l20 1 l-18 5 Z" fill="#8a8a8a" stroke="#8a8a8a"/>
+<g stroke-width="3">
+    <circle cx="92" cy="242" r="38"/><circle cx="92" cy="242" r="3" fill="#2b2b2b"/>
+    <circle cx="222" cy="242" r="38"/><circle cx="222" cy="242" r="3" fill="#2b2b2b"/>
+    <path d="M49 234 A44 44 0 0 1 126 214 M188 214 A44 44 0 0 1 265 234"/>
+    <path d="M92 242 L150 244 L138 172 M92 242 L140 186 L200 180 M150 244 L203 196 M200 178 L204 198
+             M204 198 Q210 222 222 242 M200 178 L198 164 M198 164 C210 160 214 166 206 170"/>
+    <circle cx="150" cy="244" r="10"/>
+    <path d="M150 244 L139 232 M150 244 L161 256"/>
+  </g>
+<path d="M122 172 C130 166 144 166 152 172" stroke-width="5"/>
+<rect x="46" y="226" width="8" height="6" rx="1.5" fill="#fffdf8"/>
+<circle cx="208" cy="184" r="4.5" fill="#fffdf8"/>
+<path d="M144 166 L169 205 L161 252" stroke="#2b2b2b" stroke-width="10"/><path d="M144 166 L169 205 L161 252" stroke="#fffdf8" stroke-width="5.5"/><path d="M144 166 L169 205 L162.6 242.6" stroke="#2b2b2b" stroke-width="16"/><path d="M144 166 L169 205 L162.6 242.6" stroke="#4b5d80" stroke-width="12"/>
+<path d="M150 254 Q163 245 178 255 L151 260 Z" fill="#fffdf8" stroke-width="2.2"/><path d="M152 258 h25" stroke-width="2"/>
+<g transform="rotate(0 140 168)">
+    <path d="M127 177 C121 146 137 120 158 112 L181 116 C185 142 176 163 166 177 Z" fill="#78a6cf"/>
+         <path d="M129 170 C142 174 154 174 166 171" stroke-width="1.6"/>
+    
+    
+    <circle cx="180" cy="84" r="30" fill="#fffdf8"/>
+    <path d="M151 76 l3 18" stroke="#5a3b2a" stroke-width="5"/>
+    
+    <circle cx="187" cy="88" r="3" fill="#2b2b2b"/><circle cx="201" cy="87" r="3" fill="#2b2b2b"/><path d="M207 91 q6 3 0 7" stroke-width="2"/><path d="M183 99 Q194 112 205 98" stroke-width="2.4"/><path d="M181 97 l3 3 M207 96 l-3 3" stroke-width="1.8"/>
+    
+    <path d="M147 72 C144 40 200 30 213 64 C214 70 211 73 206 73 Z" fill="#fffdf8" stroke-width="2.8"/>
+    <path d="M163 50 L168 60 M181 43 L182 54 M198 47 L196 57" stroke-width="1.8"/>
+    
+  </g>
+<path d="M166 128 L176 152 L206 169" stroke="#2b2b2b" stroke-width="9"/><path d="M166 128 L176 152 L206 169" stroke="#fffdf8" stroke-width="4.5"/>
+<path d="M166 128 L171.5 141.2" stroke="#2b2b2b" stroke-width="17"/><path d="M166 128 L171.5 141.2" stroke="#78a6cf" stroke-width="13"/>
+<circle cx="207" cy="169" r="4.5" fill="#fffdf8"/>
+    </g>
+    
+  </g>
+</svg>
